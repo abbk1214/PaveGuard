@@ -281,7 +281,7 @@ python -m pytest tests/ -q
 - [x] Dataset selected, access conditions checked, representative samples inspected
 - [x] Repository **scaffolded** locally with `README.md`, `requirements.txt`, `data/`, `notebooks/`, `src/`, `models/`, `reports/`, `app/` — **not yet published to a remote** (see §13)
 - [x] Proposal written and rendered to ≤ 2 pages with ≥ 8 IEEE references
-- [x] Unit tests for the Week 1 utilities (`tests/`) — 33 passing
+- [x] Unit tests for the Week 1 utilities (`tests/`) — 40 passing
 - [ ] **Every team member has made their own commit** — *pending teammate details*
 - [ ] **Instructor added as a collaborator** — *pending the instructor's GitHub handle*
 - [ ] **Repository pushed to GitHub** — *see §13*
