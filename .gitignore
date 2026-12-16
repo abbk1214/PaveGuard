@@ -1,0 +1,54 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# --- Project artefacts ---
+# Never commit datasets or model weights (see data/README.md and models/README.md)
+data/raw/
+data/interim/
+data/processed/
+data/samples/*.zip
+# Raw RDD2022 images and annotations, wherever they land under data/
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.png
+data/**/*.xml
+data/**/*.zip
+*.pth
+*.pt
+*.onnx
+*.engine
+*.torchscript
+models/**/*.pt
+models/**/*.onnx
+runs/
+weights/
+wandb/
+
+# --- Reports / generated artefacts ---
+# The proposal PDF is regenerated from proposal.md and is committed.
+reports/**/*.pdf
+!reports/proposal.pdf
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+secrets.yml
+*.key
+*.pem
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
