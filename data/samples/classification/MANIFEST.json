@@ -1,0 +1,95 @@
+{
+  "dataset": "RDD2022",
+  "source": "https://doi.org/10.6084/m9.figshare.21431547.v1",
+  "citation": "D. Arya et al., RDD2022: A multi-national image dataset for automatic road damage detection, Geoscience Data Journal, 2024.",
+  "licence": "CC BY-SA 4.0",
+  "note": "Small illustrative sample redistributed under CC BY-SA 4.0; full corpus is not committed. See data/README.md.",
+  "samples": [
+    {
+      "file": "01_negative_China_Drone_000023.jpg",
+      "annotation": "01_negative_China_Drone_000023.xml",
+      "original_relative_path": "China_Drone/train/images/China_Drone_000023.jpg",
+      "subset": "China_Drone",
+      "labels": [],
+      "label_names": [],
+      "target": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "02_D10_China_Drone_000000.jpg",
+      "annotation": "02_D10_China_Drone_000000.xml",
+      "original_relative_path": "China_Drone/train/images/China_Drone_000000.jpg",
+      "subset": "China_Drone",
+      "labels": [
+        "D10"
+      ],
+      "label_names": [
+        "transverse crack"
+      ],
+      "target": [
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "03_D00_China_Drone_000007.jpg",
+      "annotation": "03_D00_China_Drone_000007.xml",
+      "original_relative_path": "China_Drone/train/images/China_Drone_000007.jpg",
+      "subset": "China_Drone",
+      "labels": [
+        "D00"
+      ],
+      "label_names": [
+        "longitudinal crack"
+      ],
+      "target": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "04_D20_China_Drone_000012.jpg",
+      "annotation": "04_D20_China_Drone_000012.xml",
+      "original_relative_path": "China_Drone/train/images/China_Drone_000012.jpg",
+      "subset": "China_Drone",
+      "labels": [
+        "D20"
+      ],
+      "label_names": [
+        "alligator crack"
+      ],
+      "target": [
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "file": "05_D40_China_Drone_000048.jpg",
+      "annotation": "05_D40_China_Drone_000048.xml",
+      "original_relative_path": "China_Drone/train/images/China_Drone_000048.jpg",
+      "subset": "China_Drone",
+      "labels": [
+        "D40"
+      ],
+      "label_names": [
+        "pothole"
+      ],
+      "target": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  ]
+}

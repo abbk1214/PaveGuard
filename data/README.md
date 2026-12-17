@@ -136,11 +136,21 @@ release belongs to Norway.**
    leakage-aware re-split of the released train images is built:
    scene-cluster grouped (perceptual hash, confirmed by pixel-level NCC),
    exact duplicates scrubbed, negative fraction balanced per sub-dataset, and
-   **Norway held out entirely** as the cross-country test set
-   (`src/paveguard/splits.py`, `scripts/build_split_manifest.py`).
-3. **Train** — Week 2 (not part of this repository yet).
+   **Czech Republic held out entirely** as the cross-country test set
+   (`scripts/build_split_manifest.py`, `scripts/build_classification_index.py`).
+   The final split uses the five downloaded subsets (China_MotorBike,
+   China_Drone, United_States, India, Czech); Japan and Norway were not
+   downloaded. Results: train 11,820 · validation 2,534 · test 2,534 ·
+   held-out Czech 2,829 (19,717 images after one duplicate scrub).
+3. **Classify** — TensorFlow/Keras Sequential image-level multi-label
+   classification (`src/paveguard/classification/`) compares Custom CNN,
+   MobileNetV2 and EfficientNetB0; see the top-level `README.md` for commands,
+   metrics and the honest held-out-country shortfall.
+4. **Sample** — `data/samples/classification/` contains five committed
+   CC BY-SA 4.0 images with XML annotations (one negative, one per class) for
+   smoke tests and notebooks (`scripts/make_data_sample.py`).
 
-Full evidence for every number above: [`../reports/research/dataset-assessment.md`](../reports/research/dataset-assessment.md).
+Full evidence for every number above: [`../reports/research/dataset-assessment.md`](../reports/research/dataset-assessment.md). The committed split and per-image assignments are in [`../reports/research/split-manifest.json`](../reports/research/split-manifest.json) and [`../reports/experiments/classification-index.json`](../reports/experiments/classification-index.json).
 
 ## 6. Third-party rights
 
