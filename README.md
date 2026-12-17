@@ -1,343 +1,206 @@
-# PaveGuard — Road Damage Detection with Targeted Augmentation
+# PaveGuard — TensorFlow/Keras Road-Damage Classification on RDD2022
 
-**Course:** AI335L (BSAI) / CS455L (BSCS) — Deep Learning Semester Project
-**Institution:** [To be confirmed]
-**Instructor:** M. Haseeb
-**Repository:** `paveguard-road-damage-detection`
-**Week 1 status:** The research problem, verified literature table, dataset
-audit, repository scaffold and the ≤ 2-page proposal are **complete** in
-this repository. **No model has been trained, no Gradio app has been built,
-and nothing has been deployed or published to a remote.** The repository is
-still **local only** — the GitHub remote does not exist yet (see §13).
+**Course:** AI335L Semester Project (Fall 2026) · **Also used for:** AI335 Complex Computing Problem (CCP)
+**Project:** PaveGuard — image-level multi-label classification of road damage in RDD2022 photographs using **TensorFlow/Keras Sequential**.
+**Status:** local student repository; **nothing has been pushed or deployed**. Report PDFs are **DRAFTs** that students must review, verify and rewrite before submission.
+
+> **Important scope statement.** PaveGuard's compliant implementation is an **image-level classifier**: it reports *which* of four supported RDD2022 damage classes appear in a photograph (D00 longitudinal crack, D10 transverse crack, D20 alligator crack, D40 pothole) and independent confidence scores. It does **not** draw bounding boxes, localise defects, measure severity or repair cost, or determine whether a road is safe. Earlier Week 1 YOLOv8n/PyTorch utilities (`src/paveguard/dataset_audit.py`, `splits.py`, `augmentation.py`) are preserved but are **not** the TensorFlow/Keras Sequential deliverable and are never presented as compliant.
 
 ---
 
-## 1. Project title
+## 1. Problem
 
-**PaveGuard: Evaluating Targeted Road-Condition Augmentation for Lightweight
-YOLOv8n Road-Damage Detection on RDD2022**
+Manual inspection of road imagery is slow and expensive. A small, fast classifier can act as a first pass that flags which damage types occur in a street-level image so human inspection can be prioritised. PaveGuard builds and evaluates three Sequential candidates on the same leakage-aware split and tests cross-country generalisation on an entirely held-out country.
 
-## 2. Research problem
+**Team (exactly four members required).** Replace the placeholders with the real names, registration IDs and GitHub usernames; no teammate contributions are invented here.
 
-> Does targeted road-condition augmentation improve YOLOv8n detection
-> performance on corrupted images and held-out-country data, compared with
-> standard training, while preserving clean-image accuracy and computational
-> efficiency?
-
-This is a **controlled empirical study**, not a new architecture. PaveGuard
-proposes no new network: it holds a standard pretrained YOLOv8n fixed and
-changes exactly one thing — the training-time image pipeline — then measures
-the consequences on clean data, on a synthetic-corruption benchmark, and on a
-held-out country, with accuracy and compute reported together.
-
-Full specification: [`reports/research/research-gap.md`](reports/research/research-gap.md).
-
-## 3. Team
-
-| # | Name | Registration ID | GitHub username | Contribution (Week 1) |
+| # | Name | Registration ID | GitHub username | Contributions in this repository |
 | --- | --- | --- | --- | --- |
-| 1 | **Abbas** | **F2024AI046** | `[TO BE CONFIRMED]` | Research lead — problem definition, literature verification, dataset audit, proposal, repository scaffold |
-| 2 | `[TEAMMATE NAME — TO BE SUPPLIED]` | `[ROLL NUMBER — TO BE SUPPLIED]` | `[GITHUB USERNAME — TO BE SUPPLIED]` | `[CONTRIBUTION — TO BE SUPPLIED]` |
-| 3 | `[TEAMMATE NAME — TO BE SUPPLIED]` | `[ROLL NUMBER — TO BE SUPPLIED]` | `[GITHUB USERNAME — TO BE SUPPLIED]` | `[CONTRIBUTION — TO BE SUPPLIED]` |
+| 1 | **Abbas** | **F2024AI046** | `[TO BE SUPPLIED]` | Literature verification; protocol; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; demo app; sample; draft reports/notebooks/README |
+| 2 | `[TEAMMATE 2 NAME]` | `[REG ID]` | `[GITHUB USERNAME]` | `[TO BE CONFIRMED — genuine contribution only]` |
+| 3 | `[TEAMMATE 3 NAME]` | `[REG ID]` | `[GITHUB USERNAME]` | `[TO BE CONFIRMED — genuine contribution only]` |
+| 4 | `[TEAMMATE 4 NAME]` | `[REG ID]` | `[GITHUB USERNAME]` | `[TO BE CONFIRMED — genuine contribution only]` |
 
-> **Action required from every member (course brief §8, step 5):** add your row
-> above, then make your own commit from your own account, e.g.
-> `git add README.md && git commit -m "Add <Your Name> to team list" && git push`.
-> Every member's commit must appear in the GitHub history. **No contributions
-> are fabricated on anyone's behalf.**
+**Group LeaderRegID for submission filenames:** provisionally `F2024AI046` (the ID supplied for Abbas). Confirm the actual leader registration ID before renaming final PDFs/notebook/slides/ZIP. See [Known blockers and deliverables](#10-known-blockers-and-deliverables).
 
-## 4. The three measurable objectives
+---
 
-Targets are **hypotheses with pre-specified success criteria**, not guaranteed
-results.
+## 2. Results at a glance (actual saved artefacts)
 
-1. **Establish a reproducible, leakage-aware YOLOv8n baseline on RDD2022.**
-   Record mAP@0.5, mAP@0.5:0.95, precision, recall, F1, per-class AP for
-   D00/D10/D20/D40, country-wise results, parameter count, model size, GFLOPs
-   and inference latency — over **≥ 3 seeds**, with a committed split manifest.
+Framework: TensorFlow `2.22.0` (CPU wheel), Keras `3.16.0`, Python 3.12. No TensorFlow-visible GPU was available; all runs are CPU-only.
 
-2. **Test whether targeted road-condition augmentation improves corrupted-image
-   detection without harming clean-image detection.** Target (hypothesis):
-   **≥ +3 percentage points** mean mAP@0.5 on the corrupted test sets, while
-   clean-test mAP@0.5 stays **within 2 percentage points** of the baseline.
-   A negative result is a valid outcome and is reported as such.
+**Primary seed 20241208** (`reports/experiments/comparison.md`, `comparison.json`):
 
-3. **Evaluate clean, corrupted and held-out-country performance; measure
-   efficiency; deploy the selected model through Gradio.** The selected model
-   is chosen by the pre-registered rule (Arm B unless it fails Objective 2),
-   and the Gradio app is a **Week 4** deliverable — specified now, built in
-   Week 4.
+| Candidate (`tf.keras.Sequential`) | Params | Size | CPU batch-1 latency | In-country test macro-F1 | Min class F1 | Min recall | Held-out Czech macro-F1 | R4 pass |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| Custom CNN | 106,916 | 1.30 MB | 4.0 ms | 0.559 | 0.402 | 0.453 | 0.058 | PASS |
+| MobileNetV2 (frozen ImageNet base) | 2,263,108 | 9.24 MB | 15.0 ms | 0.622 | 0.531 | 0.610 | 0.140 | PASS |
+| **EfficientNetB0 (frozen ImageNet base)** | **4,054,695** | **16.32 MB** | **21.6 ms** | **0.624** | **0.521** | **0.540** | **0.185** | **PASS** |
 
-## 5. Dataset
+* **Frozen requirements (`reports/research/ccp-protocol.md`, fixed 16 Dec 2026 before training):** R1 test macro-F1 >= 0.65 and no class F1 < 0.45; R2 per-class recall >= 0.50; R3 held-out macro-F1 >= 0.45 with drop <= 20 percentage points; R4 <= 25 MB, <= 5 M parameters, <= 150 ms batch-1 CPU latency; R5 reproducibility.
+* **Outcome:** all candidates pass R4 but **none passes R1** (macro-F1 0.65 not reached) and **none passes R3** (held-out drop 43.9–50.1 percentage points). The frozen fallback selects **EfficientNetB0 seed 20241208** by highest held-out macro-F1 among R4-compliant candidates, with every shortfall reported. This is a negative domain-shift result, not a deployable cross-country model.
+* **Replicate seeds for EfficientNetB0** (identical split/protocol; `comparison.md`): seed 7 — test 0.621, held-out 0.183; seed 19 — test 0.629, held-out 0.173; seed 20241208 — test 0.624, held-out 0.185. Across 3 seeds: test macro-F1 **0.625 ± 0.004**, held-out **0.180 ± 0.006**; seed 7 also falls just below R2 (min recall 0.491). Replicates do not change the architecture choice.
+* **Selected per-class test F1 (EfficientNetB0):** D00 0.788, D10 0.663, D20 0.521, D40 0.523. **Held-out Czech F1:** D00 0.377, D10 0.125, D20 0.109, D40 0.129.
+* **Failure cases:** 12 genuine saved failure cases (6 test + 6 held-out) with probabilities in `reports/experiments/runs/efficientnet_b0_seed20241208/failure_cases/`; the six inspected cases are in the reports (`reports/experiments/selected_failure_cases.png`).
+* **Trained model:** `models/model.keras` (16.32 MB, well under the AI335L 50 MB limit), metadata and SHA-256 in `models/model_metadata.json`, thresholds in `models/thresholds.json` (D00 0.50, D10 0.30, D20 0.20, D40 0.25), model card in `models/model-card.md`.
 
-**RDD2022** — Road Damage Detection 2022 (multi-national, released with the
-CRDDC'2022 challenge).
+---
 
-| Item | Value | Status |
-| --- | --- | --- |
-| Images | **47,420** (38,385 train + 9,035 test) | ✅ **Confirmed exactly** — counted from the official release file list |
-| Annotated instances | **55,007** in the four challenge classes | ✅ **Confirmed** — recomputed from all 38,385 official train XMLs (the raw XMLs hold 65,712 objects; 10,705 carry legacy labels) |
-| Countries | Japan, India, Czech Republic, Norway, United States, China | ✅ **Confirmed** — 7 sub-datasets (China splits into drone + motorbike) |
-| Classes | D00 longitudinal crack, D10 transverse crack, D20 alligator crack, D40 pothole | ✅ **Confirmed** — the official `label_map.pbtxt` has exactly these 4 |
-| Format | **Pascal VOC XML** (one `.xml` per image), per-country folders | ✅ **Confirmed** — there is **no COCO JSON** in the official release |
-| Access | **Free and ungated** via Figshare | ✅ **Confirmed** — no registration, no payment |
-| Licence | **CC BY-SA 4.0** (images + annotations) | ✅ **Confirmed** — from the CRDDC'2022 rules and the challenge paper |
-| Official test labels | **Never released** — all 9,035 test folders contain images only | ✅ **Confirmed** — hence the leakage-aware re-split |
+## 3. Dataset and preprocessing
 
-> **Two assumptions in the course brief were false and are corrected here:**
-> the format is Pascal VOC XML, not COCO, and the data is *not* behind an
-> IEEE DataPort subscription (that gated entry is the 2019 **RDD2019**
-> dataset). The README's S3 links now return HTTP 403; use Figshare.
+| Item | Value |
+| --- | --- |
+| Dataset | **RDD2022** — D. Arya et al., *Geoscience Data Journal* 11(4):846–862, 2024, DOI `10.1002/gdj3.260` |
+| Source / licence | Figshare DOI `10.6084/m9.figshare.21431547.v1`, **CC BY-SA 4.0** |
+| Full release | 47,420 images across seven sub-datasets / six countries; 38,385 annotated training images; official test annotations not public |
+| Used here | Five official subsets extracted: China_MotorBike 1,977; China_Drone 2,401; United_States 4,804; India 7,706; Czech 2,829 (held out) = **19,717 images** after removing one byte-identical duplicate. Japan and Norway were not downloaded. |
+| Partitions | Train 11,820 · Validation 2,534 · In-country test 2,534 · Held-out Czech 2,829 (no Czech image used in training, threshold tuning or model selection) |
+| Targets | 4-bit multi-label vector from official Pascal VOC XML: D00, D10, D20, D40. Non-target legacy labels (D44, D50, Repair, D43, D11, D01, Block crack, D0w0) are ignored and recorded in the index audit. Images with no target box are kept as all-zero negatives. |
+| Preprocessing | RGB decode, resize to 128×128, float32 pixel range [0, 255]; model-specific normalisation embedded in each Sequential model. Training augmentation is brightness ±20/255 and contrast ×[0.85, 1.15] only (no flips, because flips swap longitudinal/transverse orientation labels). Validation/test/held-out images are unaugmented. |
+| Committed sample | Five CC BY-SA images + XMLs (one negative and one per class) under `data/samples/classification/` with `MANIFEST.json` and README |
+| Full download | `python data/download_rdd2022.py --download --extract --out data/raw` (13.26 GB, seven nested country ZIPs) |
 
-### Dataset checklist (course brief §7)
+Leakage-aware split: perceptual-hash clustering of near-duplicates with 8×8 pixel normalised cross-correlation confirmation, SHA-256 duplicate scrubbing, negative-fraction matching within ±0.05 per subset, held-out country entirely separate. Details: `reports/research/split-manifest.json`, `reports/experiments/classification-index.json`, `reports/research/ccp-protocol.md`.
 
-| Brief criterion | Verdict | Evidence |
-| --- | :---: | --- |
-| ☐ Public and free to download | ✅ | Figshare release, **free, no registration, no payment**, anonymous download verified |
-| ☐ At least 1,000 samples (more for deep models) | ✅ | **47,420** images (38,385 annotated) — 47× the threshold |
-| ☐ Labelled (or you can label it easily) | ✅ | **38,385** Pascal VOC XML annotations released; 55,007 target-class boxes |
-| ☐ Used in at least 2 papers so results can be compared | ✅ | Used by **26 verified 2024–2026 papers** in the literature table, plus the CRDDC'2022 challenge |
-| ☐ Fits in Google Colab or Kaggle (training under 1 hour per run) | ⚠️ | **Not yet verified.** No GPU was available locally (CPU wheels only). YOLOv8n at 640 px is small, but the "< 1 hour per run" figure is **not** claimed — it is a Week 2 measurement. |
+---
 
-Dataset acquisition, licence terms, country-wise counts, class distribution,
-duplicate findings and the proposed leakage-aware split strategy are documented
-in [`reports/research/dataset-assessment.md`](reports/research/dataset-assessment.md).
-
-**The dataset is not committed to Git.** `data/` contains only the download
-script and instructions; `.gitignore` excludes `data/raw`, `data/processed` and
-all model weight files.
-
-### Split design (decided after inspecting the counts)
-
-* The official test split is **not** used — it has no labels.
-* The common Kaggle/Hugging Face 70/15/15 re-split is **not** used — it is a
-  random re-shuffle of the train images and inherits the official split's
-  per-image interleaving for Japan/India/Czech.
-* Images are grouped by **reconstructed scene** (perceptual-hash clusters),
-  because RDD2022 publishes no sequence IDs and adjacent filenames are *not*
-  adjacent frames.
-* Byte-identical images are scrubbed; the negative-image fraction is
-  approximately matched across partitions per sub-dataset, and any residual
-  deviation beyond tolerance is reported in the manifest.
-* **Norway is held out entirely** as the cross-country test set (decided after
-  the audit; pre-registered fallback: Czech).
-
-## 6. Literature
-
-26 verified 2024–2026 records (plus **one** companion citation outside the
-window, marked as such, and a verification table covering all eleven leads from
-the brief: seven confirmed, five descriptions that could not be matched and are
-not cited) with exact titles, authors, venues, DOIs, datasets, best reported
-results, limitations and relevance:
-[`reports/research/literature-table.md`](reports/research/literature-table.md).
-
-The brief's submission checklist asks for the table in **Excel or Word**
-format, so both are generated from that same Markdown source of truth:
-
-* [`reports/research/literature-table.xlsx`](reports/research/literature-table.xlsx)
-* [`reports/research/literature-table.docx`](reports/research/literature-table.docx)
-
-Rebuild them with `python scripts/export_literature_table.py`.
-
-Verification method: **Crossref REST API + OpenAlex API**, plus the
-publisher's own page where it was reachable. Records that could not be
-confirmed are listed as **rejected**, not silently dropped.
-
-## 7. Repository structure
+## 4. Repository structure
 
 ```
-paveguard-road-damage-detection/
-├── README.md                  # this file (updated every week, per the brief)
-├── requirements.txt           # pinned environment
-├── .gitignore                 # excludes data, weights, secrets
-├── data/
-│   ├── README.md              # how to obtain RDD2022 + layout expectations
-│   └── download_rdd2022.py    # download helper (no data committed)
-├── notebooks/
-│   └── README.md              # planned Week 2/3 notebooks (none built yet)
-├── src/paveguard/
-│   ├── config.py              # classes, countries, split policy, experiment configs
-│   ├── dataset_audit.py       # VOC-XML parser, country/class counts, duplicate & scene-cluster checks
-│   ├── splits.py              # leakage-aware scene-cluster split + manifest
-│   └── augmentation.py        # targeted road-condition augmentation catalogue
-├── models/
-│   └── README.md              # what lands here, and why nothing is committed yet
-├── reports/
-│   ├── environment-audit.md   # Phase 0 environment inspection
-│   ├── proposal.md            # proposal source (≤ 2 pages)
-│   ├── proposal.pdf           # rendered proposal
-│   └── research/
-│       ├── literature-table.md
-│       ├── literature-table.xlsx    # brief §12: literature table in Excel
-│       ├── literature-table.docx    # brief §12: literature table in Word
-│       ├── research-gap.md
-│       └── dataset-assessment.md
-├── scripts/
-│   ├── audit_dataset.py       # CLI for the dataset audit
-│   ├── parse_rdd2022_filelist.py   # counts from the official release file list
-│   ├── fetch_rdd2022_samples.py    # range-request sample extraction (no 13 GB download)
-│   ├── build_split_manifest.py     # audit -> cluster -> confirm -> split -> manifest JSON
-│   ├── export_literature_table.py  # literature table -> .xlsx + .docx
-│   └── build_proposal_pdf.py  # renders proposal.md -> proposal.pdf, checks page count
-├── tests/                     # pytest suite for the Week 1 utilities
-└── app/                       # Gradio deployment code (Week 4) — README stub only
+src/paveguard/
+  classification/        TensorFlow/Keras Sequential implementation
+    labels.py            XML parsing, target derivation, index audit
+    data.py              dataset pipeline, preprocessing, photometric augmentation
+    models.py            Custom CNN, MobileNetV2, EfficientNetB0 (tf.keras.Sequential)
+    train.py             fixed seeds, training, latency measurement, configs
+    evaluate.py          per-class metrics, validation-only threshold tuning
+    error_analysis.py    failure-case selection and contact sheets
+    predict.py           single-image inference helpers
+  config.py, dataset_audit.py, splits.py, augmentation.py   preserved Week 1 utilities (not the Sequential deliverable)
+scripts/                 dataset fetch/extract, split/index, train, evaluate, compare,
+                         export model, make data sample, build notebooks/reports
+app/app.py               Gradio demo: upload image -> Analyze Road -> classes/probabilities/time
+models/                  selected model.keras, thresholds, metadata, model card
+data/                    download_rdd2022.py + small classification sample (no raw dataset)
+notebooks/               executed AI335L notebook
+reports/
+  ccp-report.md / ai335l-report.md     draft report sources
+  submission/            draft PDFs, CCP notebook, slides
+  research/              protocol, literature table/matrix, references, split manifest
+  experiments/           comparison + runs/<run>/ metrics/curves/failure cases
+tests/                   48 unit tests (40 preserved Week 1 + 8 classification tests)
+requirements.txt         pinned environment
 ```
 
-## 8. Environment setup
+---
+
+## 5. Setup
+
+Tested with Python 3.12 on Linux (8-core CPU, 7.8 GiB RAM, no GPU visible to TensorFlow).
 
 ```bash
-git clone https://github.com/[ORG]/paveguard-road-damage-detection.git
-cd paveguard-road-damage-detection
-
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
+pip check
+python -m pytest tests/ -q          # 48 tests
 ```
 
-`requirements.txt` pins exact versions verified against the PyPI API and
-installed/import-tested in the Week 1 environment (Python 3.12; torch 2.15.0
-CPU, torchvision 0.29.2, ultralytics 8.4.230, albumentations 2.0.8).
+The pinned stack uses `tensorflow-cpu==2.22.0` and `keras==3.16.0`; on a CUDA host install the matching `tensorflow` GPU wheel instead. `reportlab==4.4.10`, `Pillow==11.3.0` and `gradio==5.49.1` are pinned to the mutually compatible versions actually used (`pip check` clean).
 
-For GPU training, install the CUDA build of PyTorch first and then the rest
-(use the CUDA index that matches your driver — `cu132` or `cu134` for the
-torch 2.15 series; check <https://pytorch.org/get-started/locally/> for the
-current list):
+---
+
+## 6. Reproducing the work
+
+The committed split manifest and classification index record every file assignment and label; raw images are not committed and must be downloaded first. The official test annotations are not public, so they are never used as supervised ground truth.
 
 ```bash
-pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cu132
-pip install -r requirements.txt
+# 1) Obtain the data (13.26 GB full archive; or use official per-country archives)
+python data/download_rdd2022.py --download --extract --out data/raw
+
+# 2) Rebuild the committed split/index if desired (already committed)
+python scripts/build_split_manifest.py --root data/raw/RDD2022 --out reports/research/split-manifest.json
+python scripts/build_classification_index.py --root data/raw/RDD2022 \
+  --manifest reports/research/split-manifest.json --out reports/experiments/classification-index.json
+
+# 3) Train, evaluate and compare the three candidates (primary seed 20241208)
+for arch in custom_cnn mobilenet_v2 efficientnet_b0; do
+  run=reports/experiments/runs/${arch}_seed20241208
+  python scripts/train_classifier.py --architecture "$arch" --seed 20241208 \
+    --root data/raw/RDD2022 --index reports/experiments/classification-index.json --out "$run"
+  python scripts/evaluate_classifier.py --run "$run" --root data/raw/RDD2022 \
+    --index reports/experiments/classification-index.json --failures --failure-count 6
+done
+python scripts/compare_classifiers.py
+
+# Replicate seeds for stability (not used for architecture selection)
+for seed in 7 19; do
+  run=reports/experiments/runs/efficientnet_b0_seed${seed}
+  python scripts/train_classifier.py --architecture efficientnet_b0 --seed "$seed" \
+    --root data/raw/RDD2022 --index reports/experiments/classification-index.json --out "$run"
+  python scripts/evaluate_classifier.py --run "$run" --root data/raw/RDD2022 \
+    --index reports/experiments/classification-index.json
+done
+python scripts/compare_classifiers.py
+
+# 4) Export selected model and rebuild sample/notebooks/reports
+python scripts/export_selected_model.py
+python scripts/make_data_sample.py --root data/raw/RDD2022 \
+  --index reports/experiments/classification-index.json --out data/samples/classification
+python scripts/build_notebooks.py --execute
+python scripts/build_reports.py
+
+# 5) Single-image inference and demo
+python scripts/predict_image.py --run reports/experiments/runs/efficientnet_b0_seed20241208 \
+  --image data/samples/classification/03_D00_China_Drone_000007.jpg
+python app/app.py              # opens local Gradio UI at http://127.0.0.1:7860
 ```
 
-## 9. How to obtain the data
+The executed notebooks load the committed index and saved run artefacts; training inside the notebook is guarded by `TRAIN = False` (set `True` to retrain on a downloaded corpus). The demo was browser-tested (Firefox/Playwright): upload sample → **Analyze Road** returns D00 0.782 and D10 0.389 above thresholds, 2 of 4 classes flagged, inference time displayed; empty uploads and non-image files are rejected with clear messages; no horizontal overflow at 390 px width.
 
-```bash
-python data/download_rdd2022.py --info      # access details and expected counts
-python data/download_rdd2022.py --download  # fetch the 13.26 GB archive into data/raw/
-python data/download_rdd2022.py --extract   # unpack it AND the 7 nested per-country ZIPs
-python data/download_rdd2022.py --verify --root data/raw/RDD2022
-```
+---
 
-> **Two extraction steps are required.** The release is a single 13.26 GB ZIP
-> whose **outer archive contains seven nested per-country ZIPs**
-> (`RDD2022/China_Drone.zip` … `RDD2022/United_States.zip`). Unzipping the
-> outer archive once is **not** enough — the nested archives must be unzipped
-> as well, otherwise no image or annotation is visible. `--extract` does
-> both; `--verify` fails loudly if the nested archives are still present.
-> The expected final layout is:
->
-> ```
-> data/raw/RDD2022/<Subset>/<split>/images/*.jpg
-> data/raw/RDD2022/<Subset>/<split>/annotations/xmls/*.xml
-> ```
+## 7. Research evidence
 
-The script prints the official access route and verifies the extracted
-directory layout. See [`data/README.md`](data/README.md) for the full
-procedure and the access conditions.
+* `reports/research/literature-table.md` / `.xlsx` / `.docx`: **26 verified 2024–2026 research papers** plus foundational MobileNetV2 (2018), EfficientNet (2019) and companion CRDDC'2022 (2022) references kept outside the strict count. Each row records problem, dataset, country, capture, architecture, preprocessing, split, metrics, reported result, limitations and relevance; fields that were not independently confirmed are marked.
+* `reports/research/literature-matrix.csv` / `.md`, `reports/research/verified-references.md`: structured matrix, IEEE-formatted references (DOI/arXiv links) and an explicit evidence map for motorcycle-mounted cameras, MobileNetV2, EfficientNetB0, lightweight inference, cross-country generalisation and crowdsourced road inspection. **Detection papers are used only for problem motivation, architecture evidence and expected failure modes; they do not validate our classifier metrics.**
+* `reports/research/research-gap.md`: gap statement and objectives.
 
-If you only need a handful of representative files, `scripts/fetch_rdd2022_samples.py`
-fetches them over HTTP range requests **without downloading the 13 GB
-archive**.
+---
 
-## 10. Running the Week 1 utilities
+## 8. Ethics, privacy, bias and limitations
 
-```bash
-# Audit the extracted dataset (country/class counts, duplicates, scene clusters)
-python scripts/audit_dataset.py \
-    --root data/raw/RDD2022 \
-    --hash-images \
-    --cluster-scenes \
-    --out reports/research/dataset-audit-output.json
+* **Privacy:** demo processes images locally and does not store or transmit uploads; users should not upload photos containing identifiable people, number plates or other personal data. Nothing is deployed publicly.
+* **Bias:** five of seven official subsets were downloaded; training is dominated by particular countries, cameras, lighting and pavement types, and held-out Czech data has a different negative prevalence (62.1%). Performance varies strongly by geography, camera mount and weather; thresholds tuned in-country do not transfer.
+* **Weak labels:** image-level labels derived from XML boxes can miss small/occluded damage; non-target legacy damage is ignored. Some apparent false positives may be label noise.
+* **Limitations:** image-level presence only (no boxes/severity/cost/safety); held-out Czech macro-F1 is only 0.185 for the best model; frozen pre-trained bases for <=20 epochs on CPU; one held-out country; no domain adaptation or fine-tuning yet. The classifier must not be used for legal, insurance, engineering or safety decisions.
+* **Licence:** RDD2022 images/annotations are CC BY-SA 4.0; derived data/model redistribution must retain attribution and share-alike terms. United_States images include visible "© Google" Street View watermarks and are not redistributed in this repo.
 
-# Count the released images/annotations from the official file list (no download)
-python scripts/parse_rdd2022_filelist.py File_List_CRDDC_RDD2022.txt
+---
 
-# Rebuild the proposal PDF and verify it is <= 2 pages
-python scripts/build_proposal_pdf.py
+## 9. Draft deliverables in this repository
 
-# Build the split manifest (Week 2 — needs the extracted image corpus)
-python scripts/build_split_manifest.py --root data/raw/RDD2022 \
-    --out reports/research/split-manifest.json
-
-# Run the unit tests for the Week 1 utilities
-python -m pytest tests/ -q
-```
-
-## 11. Weekly plan (from the course brief)
-
-| Week | Output | PaveGuard status |
+| Deliverable | Path | Status |
 | --- | --- | --- |
-| 1 | Proposal + literature table + repository | ✅ **Complete** (this repository) |
-| 2 | Prepare data and build a baseline model — notebook + baseline results | ⏭ Next |
-| 3 | Build the improved model and run experiments — results, graphs, saved model | ⏭ Planned |
-| 4 | Deploy online, write final report, present — live app + report + slides | ⏭ Planned |
+| AI335L report (<= 8 pages, DRAFT) | `reports/submission/F2024AI046_AI335L_Report.pdf` | Draft complete (5 pages); student rewrite required |
+| AI335L executed notebook | `notebooks/PaveGuard_AI335L_Project.ipynb` | Executed cleanly with outputs |
+| AI335 CCP report (<= 12 pages, DRAFT) | `reports/submission/F2024AI046_CCP_AI335.pdf` | Draft complete (10 pages); student rewrite required |
+| AI335 CCP executed notebook | `reports/submission/F2024AI046_CCP_AI335.ipynb` | Executed cleanly with outputs |
+| AI335 CCP slides (<= 8, DRAFT) | `reports/submission/F2024AI046_CCP_AI335_slides.pdf` | 8 slides; student rewrite required |
+| AI335L ZIP (provisional leader ID) | `reports/submission/AI335L_F2024AI046_Project.zip` | Prepared; `GIT_LINK.txt` pending remote authorization/URL/final commit |
+| Compliance matrices and audit | `reports/compliance-matrix.md`, `reports/execution-status.md`, `reports/final-audit.md` | Maintained with actual evidence |
+| Trained model + card | `models/model.keras`, `models/model-card.md`, `models/model_metadata.json` | 16.32 MB selected EfficientNetB0 |
+| Data sample + download script | `data/samples/classification/`, `data/download_rdd2022.py` | Present |
 
-## 12. Week 1 deliverables checklist
+---
 
-- [x] Research problem chosen and stated as a research problem (not a topic)
-- [x] At least 8 papers from 2024–2026, each with a **limitations** entry
-- [x] Every cited paper verified against an authoritative source (Crossref / OpenAlex / publisher)
-- [x] Gap identified from the limitations column, without a priority claim
-- [x] Exactly three measurable objectives with pre-specified success criteria
-- [x] Dataset selected, access conditions checked, representative samples inspected
-- [x] Repository **scaffolded** locally with `README.md`, `requirements.txt`, `data/`, `notebooks/`, `src/`, `models/`, `reports/`, `app/` — **not yet published to a remote** (see §13)
-- [x] Proposal written and rendered to ≤ 2 pages with ≥ 8 IEEE references
-- [x] Unit tests for the Week 1 utilities (`tests/`) — 40 passing
-- [ ] **Every team member has made their own commit** — *pending teammate details*
-- [ ] **Instructor added as a collaborator** — *pending the instructor's GitHub handle*
-- [ ] **Repository pushed to GitHub** — *see §13*
+## 10. Known blockers and deliverables
 
-## 13. GitHub setup (team leader)
+Before portal submission the following **must** be resolved by the team (not fabricated here):
 
-The GitHub CLI on the Week 1 machine is authenticated as `abbk1214`, and the
-target repository does **not** yet exist — so it must be **created**, not
-overwritten. Commands:
-
-```bash
-# 1. Create the repository (do NOT create it if the name is already taken —
-#    in that case ask the team leader for access instead)
-gh repo create paveguard-road-damage-detection --public --description \
-  "PaveGuard — targeted road-condition augmentation for lightweight YOLOv8n road-damage detection on RDD2022" \
-  --add-readme=false
-
-# 2. Add the remote and push
-git remote add origin https://github.com/abbk1214/paveguard-road-damage-detection.git
-git push -u origin main
-
-# 3. Add collaborators (Settings -> Collaborators in the web UI, or:)
-gh repo edit --add-collaborator <github-username>
-
-# 4. Verify every member's commit is visible
-gh api repos/abbk1214/paveguard-road-damage-detection/commits --jq '.[].commit.author.name'
-```
-
-**Instructor collaborator:** the instructor's GitHub handle is
-`[INSTRUCTOR GITHUB USERNAME — TO BE SUPPLIED]` and must be filled in before
-step 3 is run. The repository is **not** created or pushed by the automated
-Week 1 run, because publishing to a remote is an explicit authorisation
-decision, not a side effect of the work.
-
-**Isolation rule observed in this repository:** PaveGuard was initialised as its
-own Git repository inside its own directory. No unrelated project in this
-workspace was modified, committed to, or referenced.
-
-## 14. Known blockers and open items
-
-| Item | Status | Owner |
-| --- | --- | --- |
-| RDD2022 official test annotations | **Confirmed never released** (all 9,035 test folders contain images only). PaveGuard therefore uses a leakage-aware re-split of the released train data. Documented, not assumed. | Research lead (documented) |
-| Teammate names, roll numbers, GitHub usernames | **Placeholders.** Required for the proposal team table and the per-member commit requirement. | Team leader |
-| Held-out country selection | **Decided after the dataset audit**: Norway, with a pre-registered fallback to Czech. Documented in `dataset-assessment.md` §5.2. | Research lead |
-| GPU environment for Week 2 training | **Not verified locally** — CPU wheels are installed and tested; recommend Colab or a GPU host. | Team |
-| Selected augmentation set | **Finalised** after the research + dataset audit: motion blur 0.25, fog/haze 0.20, low light 0.20, rain 0.15, brightness/contrast 0.25; geometric augmentation excluded from Arm B. Documented in `dataset-assessment.md` §7. | Research lead |
-| Institution name in the README header | **Placeholder** — `[To be confirmed]` | Team leader |
-
-See [`reports/environment-audit.md`](reports/environment-audit.md) for the full
-Phase 0 inspection, including risks and mitigations.
-
-## 15. Citation and licence note
-
-RDD2022 is a third-party dataset with its own access terms; it is **not**
-redistributed here. Model weights and datasets are excluded from version
-control. All literature citations in this repository were verified against
-authoritative bibliographic records — see
-[`reports/research/literature-table.md`](reports/research/literature-table.md).
+1. **Team details:** names, registration IDs and GitHub usernames for the three teammates; confirm the actual group LeaderRegID used in final filenames; instructor GitHub handle.
+2. **Remote repository:** no remote is configured and no GitHub repository has been created or pushed. The proposed remote `https://github.com/abbk1214/paveguard-road-damage-detection.git` awaits explicit authorization. `GIT_LINK.txt` cannot be finalised until the repository exists and the final commit is pushed.
+3. **Genuine teammate commits:** all commits currently present are by Abbas; each teammate must make their own real commits from their own GitHub identity.
+4. **Student authorship:** replace `[MEMBER x]` and `[REG ID]` placeholders in reports, slides, notebook and README; verify every number; write final prose in the team's own words. Generated PDFs are **DRAFTs** and must not be submitted verbatim as AI-generated prose.
+5. **Final naming/package:** rename files from provisional `F2024AI046` to the confirmed LeaderRegID, rebuild the ZIP at the final pushed commit and verify the snapshot matches the final commit.
+6. **Optional extensions:** download Japan/Norway subsets, fine-tune/adapt for Czech domain shift, and keep any future detection work separate from this Sequential classifier.

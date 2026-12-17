@@ -11,7 +11,9 @@ env/
 .ipynb_checkpoints/
 
 # --- Project artefacts ---
-# Never commit datasets or model weights (see data/README.md and models/README.md)
+# Never commit raw datasets or legacy YOLO weights. The exported selected
+# Sequential model (models/model.keras, 16.3 MB) is committed for the AI335L
+# deliverable; per-run training checkpoints stay ignored.
 data/raw/
 data/interim/
 data/processed/
@@ -22,6 +24,9 @@ data/**/*.jpeg
 data/**/*.png
 data/**/*.xml
 data/**/*.zip
+# ...except the small committed illustrative sample (CC BY-SA 4.0)
+!data/samples/classification/*.jpg
+!data/samples/classification/*.xml
 *.pth
 *.pt
 *.onnx
@@ -29,14 +34,19 @@ data/**/*.zip
 *.torchscript
 models/**/*.pt
 models/**/*.onnx
-runs/
-weights/
+/runs/
+/weights/
 wandb/
+reports/experiments/runs/**/model.keras
 
 # --- Reports / generated artefacts ---
 # The proposal PDF is regenerated from proposal.md and is committed.
 reports/**/*.pdf
 !reports/proposal.pdf
+# Final submission PDFs are generated from the report sources and committed;
+# submission ZIP packages are prepared locally and not committed.
+!reports/submission/*.pdf
+reports/submission/*.zip
 
 # --- Secrets ---
 .env
