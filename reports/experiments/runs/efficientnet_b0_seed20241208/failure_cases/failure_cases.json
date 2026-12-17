@@ -1,0 +1,320 @@
+[
+  {
+    "relative_path": "India/train/images/India_009471.jpg",
+    "subset": "India",
+    "true_labels": [],
+    "predicted_labels": [
+      "D20",
+      "D40"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D20",
+      "D40"
+    ],
+    "probabilities": {
+      "D00": 0.2956,
+      "D10": 0.0199,
+      "D20": 0.2087,
+      "D40": 0.946
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.946,
+    "partition": "test",
+    "saved_image": "images/00_India_009471.jpg",
+    "source_image": "India/train/images/India_009471.jpg"
+  },
+  {
+    "relative_path": "India/train/images/India_001098.jpg",
+    "subset": "India",
+    "true_labels": [
+      "D20"
+    ],
+    "predicted_labels": [],
+    "missed_labels": [
+      "D20"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.4877,
+      "D10": 0.0246,
+      "D20": 0.1806,
+      "D40": 0.0756
+    },
+    "category": "missed_all_damage",
+    "max_probability": 0.4877,
+    "partition": "test",
+    "saved_image": "images/01_India_001098.jpg",
+    "source_image": "India/train/images/India_001098.jpg"
+  },
+  {
+    "relative_path": "United_States/train/images/United_States_001176.jpg",
+    "subset": "United_States",
+    "true_labels": [
+      "D00"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D10"
+    ],
+    "probabilities": {
+      "D00": 0.9827,
+      "D10": 0.4222,
+      "D20": 0.0323,
+      "D40": 0.0198
+    },
+    "category": "false_positive_class",
+    "max_probability": 0.9827,
+    "partition": "test",
+    "saved_image": "images/02_United_States_001176.jpg",
+    "source_image": "United_States/train/images/United_States_001176.jpg"
+  },
+  {
+    "relative_path": "United_States/train/images/United_States_002542.jpg",
+    "subset": "United_States",
+    "true_labels": [
+      "D10",
+      "D20"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [
+      "D20"
+    ],
+    "extra_labels": [
+      "D00"
+    ],
+    "probabilities": {
+      "D00": 0.9672,
+      "D10": 0.765,
+      "D20": 0.1884,
+      "D40": 0.01
+    },
+    "category": "wrong_class_and_missed",
+    "max_probability": 0.9672,
+    "partition": "test",
+    "saved_image": "images/03_United_States_002542.jpg",
+    "source_image": "United_States/train/images/United_States_002542.jpg"
+  },
+  {
+    "relative_path": "United_States/train/images/United_States_003071.jpg",
+    "subset": "United_States",
+    "true_labels": [
+      "D00",
+      "D10",
+      "D20"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [
+      "D20"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.9668,
+      "D10": 0.7377,
+      "D20": 0.1637,
+      "D40": 0.0134
+    },
+    "category": "missed_class_in_multilabel",
+    "max_probability": 0.9668,
+    "partition": "test",
+    "saved_image": "images/04_United_States_003071.jpg",
+    "source_image": "United_States/train/images/United_States_003071.jpg"
+  },
+  {
+    "relative_path": "China_Drone/train/images/China_Drone_000777.jpg",
+    "subset": "China_Drone",
+    "true_labels": [],
+    "predicted_labels": [
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D10"
+    ],
+    "probabilities": {
+      "D00": 0.2714,
+      "D10": 0.924,
+      "D20": 0.0107,
+      "D40": 0.0332
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.924,
+    "partition": "test",
+    "saved_image": "images/05_China_Drone_000777.jpg",
+    "source_image": "China_Drone/train/images/China_Drone_000777.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_003330.jpg",
+    "subset": "Czech",
+    "true_labels": [],
+    "predicted_labels": [
+      "D00",
+      "D10",
+      "D20"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00",
+      "D10",
+      "D20"
+    ],
+    "probabilities": {
+      "D00": 0.9572,
+      "D10": 0.6406,
+      "D20": 0.2803,
+      "D40": 0.1427
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.9572,
+    "partition": "held_out",
+    "saved_image": "images/06_Czech_003330.jpg",
+    "source_image": "Czech/train/images/Czech_003330.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_002942.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D00",
+      "D10",
+      "D20",
+      "D40"
+    ],
+    "predicted_labels": [],
+    "missed_labels": [
+      "D00",
+      "D10",
+      "D20",
+      "D40"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.4963,
+      "D10": 0.1597,
+      "D20": 0.102,
+      "D40": 0.1942
+    },
+    "category": "missed_all_damage",
+    "max_probability": 0.4963,
+    "partition": "held_out",
+    "saved_image": "images/07_Czech_002942.jpg",
+    "source_image": "Czech/train/images/Czech_002942.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_001315.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D00"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D10"
+    ],
+    "probabilities": {
+      "D00": 0.9345,
+      "D10": 0.3809,
+      "D20": 0.1874,
+      "D40": 0.0575
+    },
+    "category": "false_positive_class",
+    "max_probability": 0.9345,
+    "partition": "held_out",
+    "saved_image": "images/08_Czech_001315.jpg",
+    "source_image": "Czech/train/images/Czech_001315.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_000217.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D10"
+    ],
+    "predicted_labels": [
+      "D20",
+      "D40"
+    ],
+    "missed_labels": [
+      "D10"
+    ],
+    "extra_labels": [
+      "D20",
+      "D40"
+    ],
+    "probabilities": {
+      "D00": 0.4336,
+      "D10": 0.1109,
+      "D20": 0.3778,
+      "D40": 0.9044
+    },
+    "category": "wrong_class_and_missed",
+    "max_probability": 0.9044,
+    "partition": "held_out",
+    "saved_image": "images/09_Czech_000217.jpg",
+    "source_image": "Czech/train/images/Czech_000217.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_000275.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D00",
+      "D40"
+    ],
+    "predicted_labels": [
+      "D00"
+    ],
+    "missed_labels": [
+      "D40"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.8293,
+      "D10": 0.1483,
+      "D20": 0.1733,
+      "D40": 0.2371
+    },
+    "category": "missed_class_in_multilabel",
+    "max_probability": 0.8293,
+    "partition": "held_out",
+    "saved_image": "images/10_Czech_000275.jpg",
+    "source_image": "Czech/train/images/Czech_000275.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_000488.jpg",
+    "subset": "Czech",
+    "true_labels": [],
+    "predicted_labels": [
+      "D00",
+      "D20",
+      "D40"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00",
+      "D20",
+      "D40"
+    ],
+    "probabilities": {
+      "D00": 0.9377,
+      "D10": 0.1731,
+      "D20": 0.3794,
+      "D40": 0.468
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.9377,
+    "partition": "held_out",
+    "saved_image": "images/11_Czech_000488.jpg",
+    "source_image": "Czech/train/images/Czech_000488.jpg"
+  }
+]

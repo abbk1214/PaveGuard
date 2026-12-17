@@ -1,0 +1,2533 @@
+{
+  "thresholds": {
+    "R1_macro_f1": 0.65,
+    "R1_min_class_f1": 0.45,
+    "R2_min_recall": 0.5,
+    "R3_heldout_macro_f1": 0.45,
+    "R3_max_drop": 0.2,
+    "R4_model_mb": 25.0,
+    "R4_latency_ms": 150.0,
+    "R4_params": 5000000
+  },
+  "primary_seed": 20241208,
+  "runs": [
+    {
+      "name": "custom_cnn_seed20241208",
+      "architecture": "custom_cnn",
+      "seed": 20241208,
+      "epochs_completed": 16,
+      "training_seconds": 2522.958040325997,
+      "model_mb": 1.298,
+      "params": 106916,
+      "trainable_params": 106436,
+      "model_path": "reports/experiments/runs/custom_cnn_seed20241208/model.keras",
+      "thresholds": {
+        "D00": 0.6,
+        "D10": 0.25,
+        "D20": 0.2,
+        "D40": 0.25
+      },
+      "requirements": {
+        "macro_f1": 0.55921060124838,
+        "min_class_f1": 0.4016282225237449,
+        "min_recall": 0.4529616724738676,
+        "heldout_macro_f1": 0.05807443395277508,
+        "heldout_minus_incountry": 0.5011361672956048,
+        "latency_ms": 3.9553751562380057,
+        "model_mb": 1.298,
+        "params": 106916,
+        "checks": {
+          "R1_macro_f1": false,
+          "R1_min_class_f1": false,
+          "R2_min_recall": false,
+          "R3_heldout_macro_f1": false,
+          "R3_max_drop": false,
+          "R4_model_mb": true,
+          "R4_latency_ms": true,
+          "R4_params": true
+        },
+        "passed_R1_R2": false,
+        "passed_R3": false,
+        "passed_R4": true
+      },
+      "metrics": {
+        "architecture": "custom_cnn",
+        "seed": 20241208,
+        "thresholds": {
+          "D00": 0.6,
+          "D10": 0.25,
+          "D20": 0.2,
+          "D40": 0.25
+        },
+        "threshold_source": "validation F1 grid search (frozen before test evaluation)",
+        "prediction_seconds": {
+          "val": 7.6622882390001905,
+          "test": 6.385601320005662,
+          "held_out": 7.395852271998592
+        },
+        "partitions": {
+          "val": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 891,
+                  "fp": 251,
+                  "fn": 290,
+                  "tn": 1102,
+                  "support": 1181,
+                  "precision": 0.7802101576182137,
+                  "recall": 0.7544453852667231,
+                  "f1": 0.7671114937580714,
+                  "auroc": 0.8422190972737222,
+                  "average_precision": 0.8214950448982302,
+                  "threshold": 0.6
+                },
+                "D10": {
+                  "tp": 533,
+                  "fp": 582,
+                  "fn": 73,
+                  "tn": 1346,
+                  "support": 606,
+                  "precision": 0.4780269058295964,
+                  "recall": 0.8795379537953796,
+                  "f1": 0.6194073213248111,
+                  "auroc": 0.8402164386563139,
+                  "average_precision": 0.5466080728537451,
+                  "threshold": 0.25
+                },
+                "D20": {
+                  "tp": 270,
+                  "fp": 573,
+                  "fn": 234,
+                  "tn": 1457,
+                  "support": 504,
+                  "precision": 0.3202846975088968,
+                  "recall": 0.5357142857142857,
+                  "f1": 0.40089086859688194,
+                  "auroc": 0.6667272656188912,
+                  "average_precision": 0.34117572515097055,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 124,
+                  "fp": 162,
+                  "fn": 161,
+                  "tn": 2087,
+                  "support": 285,
+                  "precision": 0.43356643356643354,
+                  "recall": 0.43508771929824563,
+                  "f1": 0.4343257443082312,
+                  "auroc": 0.8242665356142691,
+                  "average_precision": 0.5089360629659752,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.555433856996999,
+              "macro_precision": 0.503022048630785,
+              "macro_recall": 0.6511963360186585,
+              "macro_auroc": 0.7933573342907991,
+              "macro_average_precision": 0.5545537264672302,
+              "micro_precision": 0.5369167158889545,
+              "micro_recall": 0.7057453416149069,
+              "micro_f1": 0.6098624622609863,
+              "exact_match": 0.34767166535122335,
+              "hamming_loss": 0.22947908445146015,
+              "thresholds": {
+                "D00": 0.6,
+                "D10": 0.25,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 924,
+                  "fp": 316,
+                  "fn": 257,
+                  "tn": 1037,
+                  "support": 1181,
+                  "precision": 0.7451612903225806,
+                  "recall": 0.7823878069432684,
+                  "f1": 0.7633209417596035,
+                  "auroc": 0.8422190972737222,
+                  "average_precision": 0.8214950448982302,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 146,
+                  "fp": 102,
+                  "fn": 460,
+                  "tn": 1826,
+                  "support": 606,
+                  "precision": 0.5887096774193549,
+                  "recall": 0.24092409240924093,
+                  "f1": 0.34192037470725994,
+                  "auroc": 0.8402164386563139,
+                  "average_precision": 0.5466080728537451,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 504,
+                  "tn": 2030,
+                  "support": 504,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "auroc": 0.6667272656188912,
+                  "average_precision": 0.34117572515097055,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 10,
+                  "fp": 0,
+                  "fn": 275,
+                  "tn": 2249,
+                  "support": 285,
+                  "precision": 1.0,
+                  "recall": 0.03508771929824561,
+                  "f1": 0.06779661016949153,
+                  "auroc": 0.8242665356142691,
+                  "average_precision": 0.5089360629659752,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.29325948165908877,
+              "macro_precision": 0.5834677419354839,
+              "macro_recall": 0.2645999046626887,
+              "macro_auroc": 0.7933573342907991,
+              "macro_average_precision": 0.5545537264672302,
+              "micro_precision": 0.7209612817089452,
+              "micro_recall": 0.4192546583850932,
+              "micro_f1": 0.5301914580265096,
+              "exact_match": 0.4569850039463299,
+              "hamming_loss": 0.1888318863456985,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "test": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 835,
+                  "fp": 306,
+                  "fn": 285,
+                  "tn": 1108,
+                  "support": 1120,
+                  "precision": 0.7318141980718668,
+                  "recall": 0.7455357142857143,
+                  "f1": 0.7386112339672711,
+                  "auroc": 0.8210781218427966,
+                  "average_precision": 0.7397801819651899,
+                  "threshold": 0.6
+                },
+                "D10": {
+                  "tp": 567,
+                  "fp": 508,
+                  "fn": 81,
+                  "tn": 1378,
+                  "support": 648,
+                  "precision": 0.5274418604651163,
+                  "recall": 0.875,
+                  "f1": 0.6581543818920488,
+                  "auroc": 0.8438265058979091,
+                  "average_precision": 0.5633120552984042,
+                  "threshold": 0.25
+                },
+                "D20": {
+                  "tp": 296,
+                  "fp": 648,
+                  "fn": 234,
+                  "tn": 1356,
+                  "support": 530,
+                  "precision": 0.3135593220338983,
+                  "recall": 0.5584905660377358,
+                  "f1": 0.4016282225237449,
+                  "auroc": 0.6719080706511505,
+                  "average_precision": 0.3763177895057471,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 130,
+                  "fp": 176,
+                  "fn": 157,
+                  "tn": 2071,
+                  "support": 287,
+                  "precision": 0.42483660130718953,
+                  "recall": 0.4529616724738676,
+                  "f1": 0.43844856661045534,
+                  "auroc": 0.7883651295029067,
+                  "average_precision": 0.4659513759502151,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.55921060124838,
+              "macro_precision": 0.49941299546951773,
+              "macro_recall": 0.6579969881993294,
+              "macro_auroc": 0.7812944569736907,
+              "macro_average_precision": 0.536340350679889,
+              "micro_precision": 0.5274091171379112,
+              "micro_recall": 0.7071566731141199,
+              "micro_f1": 0.6041976532804495,
+              "exact_match": 0.329518547750592,
+              "hamming_loss": 0.23628650355169692,
+              "thresholds": {
+                "D00": 0.6,
+                "D10": 0.25,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 881,
+                  "fp": 364,
+                  "fn": 239,
+                  "tn": 1050,
+                  "support": 1120,
+                  "precision": 0.7076305220883534,
+                  "recall": 0.7866071428571428,
+                  "f1": 0.7450317124735729,
+                  "auroc": 0.8210781218427966,
+                  "average_precision": 0.7397801819651899,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 178,
+                  "fp": 131,
+                  "fn": 470,
+                  "tn": 1755,
+                  "support": 648,
+                  "precision": 0.5760517799352751,
+                  "recall": 0.27469135802469136,
+                  "f1": 0.3719958202716823,
+                  "auroc": 0.8438265058979091,
+                  "average_precision": 0.5633120552984042,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 530,
+                  "tn": 2004,
+                  "support": 530,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "auroc": 0.6719080706511505,
+                  "average_precision": 0.3763177895057471,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 14,
+                  "fp": 1,
+                  "fn": 273,
+                  "tn": 2246,
+                  "support": 287,
+                  "precision": 0.9333333333333333,
+                  "recall": 0.04878048780487805,
+                  "f1": 0.09271523178807947,
+                  "auroc": 0.7883651295029067,
+                  "average_precision": 0.4659513759502151,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.3024356911333337,
+              "macro_precision": 0.5542539088392404,
+              "macro_recall": 0.27751974717167804,
+              "macro_auroc": 0.7812944569736907,
+              "macro_average_precision": 0.536340350679889,
+              "micro_precision": 0.6838750796685787,
+              "micro_recall": 0.4150870406189555,
+              "micro_f1": 0.5166104959075589,
+              "exact_match": 0.4447513812154696,
+              "hamming_loss": 0.19810576164167323,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "held_out": {
+            "thresholds_tuned": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 24,
+                  "fp": 71,
+                  "fn": 740,
+                  "tn": 1994,
+                  "support": 764,
+                  "precision": 0.25263157894736843,
+                  "recall": 0.031413612565445025,
+                  "f1": 0.05587892898719441,
+                  "auroc": 0.5042696144923494,
+                  "average_precision": 0.2682731918914767,
+                  "threshold": 0.6
+                },
+                "D10": {
+                  "tp": 1,
+                  "fp": 17,
+                  "fn": 299,
+                  "tn": 2512,
+                  "support": 300,
+                  "precision": 0.05555555555555555,
+                  "recall": 0.0033333333333333335,
+                  "f1": 0.006289308176100629,
+                  "auroc": 0.4874139976275208,
+                  "average_precision": 0.09998192321915855,
+                  "threshold": 0.25
+                },
+                "D20": {
+                  "tp": 90,
+                  "fp": 1253,
+                  "fn": 39,
+                  "tn": 1447,
+                  "support": 129,
+                  "precision": 0.06701414743112435,
+                  "recall": 0.6976744186046512,
+                  "f1": 0.12228260869565218,
+                  "auroc": 0.6372150445018663,
+                  "average_precision": 0.06647559108010714,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 5,
+                  "fp": 50,
+                  "fn": 149,
+                  "tn": 2625,
+                  "support": 154,
+                  "precision": 0.09090909090909091,
+                  "recall": 0.032467532467532464,
+                  "f1": 0.04784688995215311,
+                  "auroc": 0.6407452360723389,
+                  "average_precision": 0.09819466800674445,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.05807443395277508,
+              "macro_precision": 0.11652759321078482,
+              "macro_recall": 0.1912222242427405,
+              "macro_auroc": 0.5674109731735189,
+              "macro_average_precision": 0.13323134354937172,
+              "micro_precision": 0.07941760423560557,
+              "micro_recall": 0.08908685968819599,
+              "micro_f1": 0.08397480755773269,
+              "exact_match": 0.3616118769883351,
+              "hamming_loss": 0.2313538352774832,
+              "thresholds": {
+                "D00": 0.6,
+                "D10": 0.25,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 111,
+                  "fp": 296,
+                  "fn": 653,
+                  "tn": 1769,
+                  "support": 764,
+                  "precision": 0.2727272727272727,
+                  "recall": 0.14528795811518325,
+                  "f1": 0.18958155422715628,
+                  "auroc": 0.5042696144923494,
+                  "average_precision": 0.2682731918914767,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 300,
+                  "tn": 2529,
+                  "support": 300,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "auroc": 0.4874139976275208,
+                  "average_precision": 0.09998192321915855,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 129,
+                  "tn": 2700,
+                  "support": 129,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "auroc": 0.6372150445018663,
+                  "average_precision": 0.06647559108010714,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 154,
+                  "tn": 2675,
+                  "support": 154,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "auroc": 0.6407452360723389,
+                  "average_precision": 0.09819466800674445,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.04739538855678907,
+              "macro_precision": 0.06818181818181818,
+              "macro_recall": 0.03632198952879581,
+              "macro_auroc": 0.5674109731735189,
+              "macro_average_precision": 0.13323134354937172,
+              "micro_precision": 0.2727272727272727,
+              "micro_recall": 0.08240534521158129,
+              "micro_f1": 0.1265678449258837,
+              "exact_match": 0.5560268646164722,
+              "hamming_loss": 0.13538352774832096,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "efficientnet_b0_seed19",
+      "architecture": "efficientnet_b0",
+      "seed": 19,
+      "epochs_completed": 20,
+      "training_seconds": 2487.3153222550027,
+      "model_mb": 16.317,
+      "params": 4054695,
+      "trainable_params": 5124,
+      "model_path": "reports/experiments/runs/efficientnet_b0_seed19/model.keras",
+      "thresholds": {
+        "D00": 0.5,
+        "D10": 0.35,
+        "D20": 0.2,
+        "D40": 0.25
+      },
+      "requirements": {
+        "macro_f1": 0.6288318277500801,
+        "min_class_f1": 0.5244865718799369,
+        "min_recall": 0.5644599303135889,
+        "heldout_macro_f1": 0.17272617264942844,
+        "heldout_minus_incountry": 0.4561056551006516,
+        "latency_ms": 20.44284821886322,
+        "model_mb": 16.317,
+        "params": 4054695,
+        "checks": {
+          "R1_macro_f1": false,
+          "R1_min_class_f1": true,
+          "R2_min_recall": true,
+          "R3_heldout_macro_f1": false,
+          "R3_max_drop": false,
+          "R4_model_mb": true,
+          "R4_latency_ms": true,
+          "R4_params": true
+        },
+        "passed_R1_R2": false,
+        "passed_R3": false,
+        "passed_R4": true
+      },
+      "metrics": {
+        "architecture": "efficientnet_b0",
+        "seed": 19,
+        "thresholds": {
+          "D00": 0.5,
+          "D10": 0.35,
+          "D20": 0.2,
+          "D40": 0.25
+        },
+        "threshold_source": "validation F1 grid search (frozen before test evaluation)",
+        "prediction_seconds": {
+          "val": 24.59970514800807,
+          "test": 21.121005238004727,
+          "held_out": 23.501565370999742
+        },
+        "partitions": {
+          "val": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 930,
+                  "fp": 236,
+                  "fn": 251,
+                  "tn": 1117,
+                  "support": 1181,
+                  "precision": 0.7975986277873071,
+                  "recall": 0.7874682472480948,
+                  "f1": 0.7925010651896037,
+                  "auroc": 0.8695901415176109,
+                  "average_precision": 0.8434838565749946,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 516,
+                  "fp": 473,
+                  "fn": 90,
+                  "tn": 1455,
+                  "support": 606,
+                  "precision": 0.5217391304347826,
+                  "recall": 0.8514851485148515,
+                  "f1": 0.6470219435736677,
+                  "auroc": 0.8749049956862908,
+                  "average_precision": 0.6455075946303896,
+                  "threshold": 0.35
+                },
+                "D20": {
+                  "tp": 292,
+                  "fp": 405,
+                  "fn": 212,
+                  "tn": 1625,
+                  "support": 504,
+                  "precision": 0.41893830703012913,
+                  "recall": 0.5793650793650794,
+                  "f1": 0.48626144879267275,
+                  "auroc": 0.7609684103526468,
+                  "average_precision": 0.49870873606914684,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 157,
+                  "fp": 144,
+                  "fn": 128,
+                  "tn": 2105,
+                  "support": 285,
+                  "precision": 0.521594684385382,
+                  "recall": 0.5508771929824562,
+                  "f1": 0.5358361774744027,
+                  "auroc": 0.8660940925011507,
+                  "average_precision": 0.5877082711387724,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.6154051587575866,
+              "macro_precision": 0.5649676874094002,
+              "macro_recall": 0.6922989170276205,
+              "macro_auroc": 0.8428894100144247,
+              "macro_average_precision": 0.6438521146033258,
+              "micro_precision": 0.6010149064383127,
+              "micro_recall": 0.7356366459627329,
+              "micro_f1": 0.661546517716879,
+              "exact_match": 0.4293606945540647,
+              "hamming_loss": 0.19129834254143646,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.35,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 930,
+                  "fp": 236,
+                  "fn": 251,
+                  "tn": 1117,
+                  "support": 1181,
+                  "precision": 0.7975986277873071,
+                  "recall": 0.7874682472480948,
+                  "f1": 0.7925010651896037,
+                  "auroc": 0.8695901415176109,
+                  "average_precision": 0.8434838565749946,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 415,
+                  "fp": 292,
+                  "fn": 191,
+                  "tn": 1636,
+                  "support": 606,
+                  "precision": 0.5869872701555869,
+                  "recall": 0.6848184818481848,
+                  "f1": 0.6321401370906321,
+                  "auroc": 0.8749049956862908,
+                  "average_precision": 0.6455075946303896,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 69,
+                  "fp": 19,
+                  "fn": 435,
+                  "tn": 2011,
+                  "support": 504,
+                  "precision": 0.7840909090909091,
+                  "recall": 0.13690476190476192,
+                  "f1": 0.23310810810810811,
+                  "auroc": 0.7609684103526468,
+                  "average_precision": 0.49870873606914684,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 89,
+                  "fp": 18,
+                  "fn": 196,
+                  "tn": 2231,
+                  "support": 285,
+                  "precision": 0.8317757009345794,
+                  "recall": 0.312280701754386,
+                  "f1": 0.45408163265306123,
+                  "auroc": 0.8660940925011507,
+                  "average_precision": 0.5877082711387724,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.5279577357603513,
+              "macro_precision": 0.7501131269920955,
+              "macro_recall": 0.4803680481888569,
+              "macro_auroc": 0.8428894100144247,
+              "macro_average_precision": 0.6438521146033258,
+              "micro_precision": 0.72678916827853,
+              "micro_recall": 0.5834627329192547,
+              "micro_f1": 0.6472868217054263,
+              "exact_match": 0.5173638516179953,
+              "hamming_loss": 0.16160220994475138,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "test": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 901,
+                  "fp": 279,
+                  "fn": 219,
+                  "tn": 1135,
+                  "support": 1120,
+                  "precision": 0.7635593220338983,
+                  "recall": 0.8044642857142857,
+                  "f1": 0.7834782608695652,
+                  "auroc": 0.8723119569610023,
+                  "average_precision": 0.8403965832388952,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 549,
+                  "fp": 455,
+                  "fn": 99,
+                  "tn": 1431,
+                  "support": 648,
+                  "precision": 0.546812749003984,
+                  "recall": 0.8472222222222222,
+                  "f1": 0.6646489104116223,
+                  "auroc": 0.8757290562036053,
+                  "average_precision": 0.672106969059156,
+                  "threshold": 0.35
+                },
+                "D20": {
+                  "tp": 332,
+                  "fp": 404,
+                  "fn": 198,
+                  "tn": 1600,
+                  "support": 530,
+                  "precision": 0.45108695652173914,
+                  "recall": 0.6264150943396226,
+                  "f1": 0.5244865718799369,
+                  "auroc": 0.7925300342710806,
+                  "average_precision": 0.5512548775905087,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 162,
+                  "fp": 148,
+                  "fn": 125,
+                  "tn": 2099,
+                  "support": 287,
+                  "precision": 0.5225806451612903,
+                  "recall": 0.5644599303135889,
+                  "f1": 0.542713567839196,
+                  "auroc": 0.8704009527220963,
+                  "average_precision": 0.5821799311147202,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.6288318277500801,
+              "macro_precision": 0.571009918180228,
+              "macro_recall": 0.7106403831474299,
+              "macro_auroc": 0.8527430000394461,
+              "macro_average_precision": 0.66148459025082,
+              "micro_precision": 0.6018575851393189,
+              "micro_recall": 0.7520309477756286,
+              "micro_f1": 0.668615649183147,
+              "exact_match": 0.430939226519337,
+              "hamming_loss": 0.19011444356748225,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.35,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 901,
+                  "fp": 279,
+                  "fn": 219,
+                  "tn": 1135,
+                  "support": 1120,
+                  "precision": 0.7635593220338983,
+                  "recall": 0.8044642857142857,
+                  "f1": 0.7834782608695652,
+                  "auroc": 0.8723119569610023,
+                  "average_precision": 0.8403965832388952,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 431,
+                  "fp": 273,
+                  "fn": 217,
+                  "tn": 1613,
+                  "support": 648,
+                  "precision": 0.6122159090909091,
+                  "recall": 0.6651234567901234,
+                  "f1": 0.6375739644970414,
+                  "auroc": 0.8757290562036053,
+                  "average_precision": 0.672106969059156,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 70,
+                  "fp": 17,
+                  "fn": 460,
+                  "tn": 1987,
+                  "support": 530,
+                  "precision": 0.8045977011494253,
+                  "recall": 0.1320754716981132,
+                  "f1": 0.22690437601296595,
+                  "auroc": 0.7925300342710806,
+                  "average_precision": 0.5512548775905087,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 92,
+                  "fp": 22,
+                  "fn": 195,
+                  "tn": 2225,
+                  "support": 287,
+                  "precision": 0.8070175438596491,
+                  "recall": 0.3205574912891986,
+                  "f1": 0.45885286783042395,
+                  "auroc": 0.8704009527220963,
+                  "average_precision": 0.5821799311147202,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.5267023673024991,
+              "macro_precision": 0.7468476190334704,
+              "macro_recall": 0.48055517637293027,
+              "macro_auroc": 0.8527430000394461,
+              "macro_average_precision": 0.66148459025082,
+              "micro_precision": 0.7165467625899281,
+              "micro_recall": 0.5779497098646035,
+              "micro_f1": 0.6398286937901498,
+              "exact_match": 0.5074980268350434,
+              "hamming_loss": 0.1659431728492502,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "held_out": {
+            "thresholds_tuned": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 467,
+                  "fp": 1281,
+                  "fn": 297,
+                  "tn": 784,
+                  "support": 764,
+                  "precision": 0.267162471395881,
+                  "recall": 0.6112565445026178,
+                  "f1": 0.3718152866242038,
+                  "auroc": 0.5004963046537276,
+                  "average_precision": 0.2736628058146209,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 23,
+                  "fp": 227,
+                  "fn": 277,
+                  "tn": 2302,
+                  "support": 300,
+                  "precision": 0.092,
+                  "recall": 0.07666666666666666,
+                  "f1": 0.08363636363636363,
+                  "auroc": 0.5195782259127455,
+                  "average_precision": 0.11243797304885465,
+                  "threshold": 0.35
+                },
+                "D20": {
+                  "tp": 97,
+                  "fp": 1534,
+                  "fn": 32,
+                  "tn": 1166,
+                  "support": 129,
+                  "precision": 0.05947271612507664,
+                  "recall": 0.751937984496124,
+                  "f1": 0.11022727272727273,
+                  "auroc": 0.6614929658340511,
+                  "average_precision": 0.12641424214576685,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 104,
+                  "fp": 1403,
+                  "fn": 50,
+                  "tn": 1272,
+                  "support": 154,
+                  "precision": 0.06901128069011281,
+                  "recall": 0.6753246753246753,
+                  "f1": 0.12522576760987358,
+                  "auroc": 0.6076101468624833,
+                  "average_precision": 0.08251043648949444,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.17272617264942844,
+              "macro_precision": 0.12191161705276761,
+              "macro_recall": 0.528796467747521,
+              "macro_auroc": 0.5722944108157519,
+              "macro_average_precision": 0.1487563643746842,
+              "micro_precision": 0.1345404984423676,
+              "micro_recall": 0.5129918337045286,
+              "micro_f1": 0.21317291377448713,
+              "exact_match": 0.10569105691056911,
+              "hamming_loss": 0.45077765995051255,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.35,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 467,
+                  "fp": 1281,
+                  "fn": 297,
+                  "tn": 784,
+                  "support": 764,
+                  "precision": 0.267162471395881,
+                  "recall": 0.6112565445026178,
+                  "f1": 0.3718152866242038,
+                  "auroc": 0.5004963046537276,
+                  "average_precision": 0.2736628058146209,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 6,
+                  "fp": 34,
+                  "fn": 294,
+                  "tn": 2495,
+                  "support": 300,
+                  "precision": 0.15,
+                  "recall": 0.02,
+                  "f1": 0.03529411764705882,
+                  "auroc": 0.5195782259127455,
+                  "average_precision": 0.11243797304885465,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 36,
+                  "fp": 228,
+                  "fn": 93,
+                  "tn": 2472,
+                  "support": 129,
+                  "precision": 0.13636363636363635,
+                  "recall": 0.27906976744186046,
+                  "f1": 0.183206106870229,
+                  "auroc": 0.6614929658340511,
+                  "average_precision": 0.12641424214576685,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 57,
+                  "fp": 612,
+                  "fn": 97,
+                  "tn": 2063,
+                  "support": 154,
+                  "precision": 0.08520179372197309,
+                  "recall": 0.37012987012987014,
+                  "f1": 0.1385176184690158,
+                  "auroc": 0.6076101468624833,
+                  "average_precision": 0.08251043648949444,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.18220828240262685,
+              "macro_precision": 0.15968197537037263,
+              "macro_recall": 0.3201140455185871,
+              "macro_auroc": 0.5722944108157519,
+              "macro_average_precision": 0.1487563643746842,
+              "micro_precision": 0.20801176038221242,
+              "micro_recall": 0.4201930215293244,
+              "micro_f1": 0.2782694198623402,
+              "exact_match": 0.2601626016260163,
+              "hamming_loss": 0.2594556380346412,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "efficientnet_b0_seed20241208",
+      "architecture": "efficientnet_b0",
+      "seed": 20241208,
+      "epochs_completed": 20,
+      "training_seconds": 2637.894637928999,
+      "model_mb": 16.317,
+      "params": 4054695,
+      "trainable_params": 5124,
+      "model_path": "reports/experiments/runs/efficientnet_b0_seed20241208/model.keras",
+      "thresholds": {
+        "D00": 0.5,
+        "D10": 0.3,
+        "D20": 0.2,
+        "D40": 0.25
+      },
+      "requirements": {
+        "macro_f1": 0.6238454925401106,
+        "min_class_f1": 0.5214723926380368,
+        "min_recall": 0.5400696864111498,
+        "heldout_macro_f1": 0.184781641520888,
+        "heldout_minus_incountry": 0.4390638510192226,
+        "latency_ms": 21.62097812470165,
+        "model_mb": 16.317,
+        "params": 4054695,
+        "checks": {
+          "R1_macro_f1": false,
+          "R1_min_class_f1": true,
+          "R2_min_recall": true,
+          "R3_heldout_macro_f1": false,
+          "R3_max_drop": false,
+          "R4_model_mb": true,
+          "R4_latency_ms": true,
+          "R4_params": true
+        },
+        "passed_R1_R2": false,
+        "passed_R3": false,
+        "passed_R4": true
+      },
+      "metrics": {
+        "architecture": "efficientnet_b0",
+        "seed": 20241208,
+        "thresholds": {
+          "D00": 0.5,
+          "D10": 0.3,
+          "D20": 0.2,
+          "D40": 0.25
+        },
+        "threshold_source": "validation F1 grid search (frozen before test evaluation)",
+        "prediction_seconds": {
+          "val": 26.290716592004173,
+          "test": 21.861641041003168,
+          "held_out": 26.60626595201029
+        },
+        "partitions": {
+          "val": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 928,
+                  "fp": 222,
+                  "fn": 253,
+                  "tn": 1131,
+                  "support": 1181,
+                  "precision": 0.8069565217391305,
+                  "recall": 0.785774767146486,
+                  "f1": 0.7962247962247962,
+                  "auroc": 0.8704907024437806,
+                  "average_precision": 0.8451341032388265,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 525,
+                  "fp": 480,
+                  "fn": 81,
+                  "tn": 1448,
+                  "support": 606,
+                  "precision": 0.5223880597014925,
+                  "recall": 0.8663366336633663,
+                  "f1": 0.6517690875232774,
+                  "auroc": 0.874182620544212,
+                  "average_precision": 0.6444025622818947,
+                  "threshold": 0.3
+                },
+                "D20": {
+                  "tp": 293,
+                  "fp": 430,
+                  "fn": 211,
+                  "tn": 1600,
+                  "support": 504,
+                  "precision": 0.40525587828492393,
+                  "recall": 0.5813492063492064,
+                  "f1": 0.47758761206193967,
+                  "auroc": 0.7623299319727892,
+                  "average_precision": 0.5002157675615515,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 159,
+                  "fp": 148,
+                  "fn": 126,
+                  "tn": 2101,
+                  "support": 285,
+                  "precision": 0.5179153094462541,
+                  "recall": 0.5578947368421052,
+                  "f1": 0.5371621621621622,
+                  "auroc": 0.8657368187030493,
+                  "average_precision": 0.5854521292101017,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.6156859144930439,
+              "macro_precision": 0.5631289422929502,
+              "macro_recall": 0.697838836000291,
+              "macro_auroc": 0.8431850184159577,
+              "macro_average_precision": 0.6438011405730937,
+              "micro_precision": 0.598116169544741,
+              "micro_recall": 0.7395186335403726,
+              "micro_f1": 0.6613435167505642,
+              "exact_match": 0.42699289660615625,
+              "hamming_loss": 0.19248224151539067,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.3,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 928,
+                  "fp": 222,
+                  "fn": 253,
+                  "tn": 1131,
+                  "support": 1181,
+                  "precision": 0.8069565217391305,
+                  "recall": 0.785774767146486,
+                  "f1": 0.7962247962247962,
+                  "auroc": 0.8704907024437806,
+                  "average_precision": 0.8451341032388265,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 356,
+                  "fp": 234,
+                  "fn": 250,
+                  "tn": 1694,
+                  "support": 606,
+                  "precision": 0.6033898305084746,
+                  "recall": 0.5874587458745875,
+                  "f1": 0.5953177257525084,
+                  "auroc": 0.874182620544212,
+                  "average_precision": 0.6444025622818947,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 73,
+                  "fp": 21,
+                  "fn": 431,
+                  "tn": 2009,
+                  "support": 504,
+                  "precision": 0.776595744680851,
+                  "recall": 0.14484126984126985,
+                  "f1": 0.24414715719063546,
+                  "auroc": 0.7623299319727892,
+                  "average_precision": 0.5002157675615515,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 92,
+                  "fp": 23,
+                  "fn": 193,
+                  "tn": 2226,
+                  "support": 285,
+                  "precision": 0.8,
+                  "recall": 0.32280701754385965,
+                  "f1": 0.46,
+                  "auroc": 0.8657368187030493,
+                  "average_precision": 0.5854521292101017,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.5239224197919851,
+              "macro_precision": 0.7467355242321141,
+              "macro_recall": 0.46022045010155077,
+              "macro_auroc": 0.8431850184159577,
+              "macro_average_precision": 0.6438011405730937,
+              "micro_precision": 0.7434581836839405,
+              "micro_recall": 0.5625,
+              "micro_f1": 0.6404419889502763,
+              "exact_match": 0.5232833464877664,
+              "hamming_loss": 0.16051696921862668,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "test": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 894,
+                  "fp": 256,
+                  "fn": 226,
+                  "tn": 1158,
+                  "support": 1120,
+                  "precision": 0.7773913043478261,
+                  "recall": 0.7982142857142858,
+                  "f1": 0.7876651982378855,
+                  "auroc": 0.8718560567791473,
+                  "average_precision": 0.8387596865015505,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 555,
+                  "fp": 470,
+                  "fn": 93,
+                  "tn": 1416,
+                  "support": 648,
+                  "precision": 0.5414634146341464,
+                  "recall": 0.8564814814814815,
+                  "f1": 0.6634787806335923,
+                  "auroc": 0.8767289514682588,
+                  "average_precision": 0.6787566576829409,
+                  "threshold": 0.3
+                },
+                "D20": {
+                  "tp": 340,
+                  "fp": 434,
+                  "fn": 190,
+                  "tn": 1570,
+                  "support": 530,
+                  "precision": 0.4392764857881137,
+                  "recall": 0.6415094339622641,
+                  "f1": 0.5214723926380368,
+                  "auroc": 0.7928633299438859,
+                  "average_precision": 0.5493391079574778,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 155,
+                  "fp": 151,
+                  "fn": 132,
+                  "tn": 2096,
+                  "support": 287,
+                  "precision": 0.5065359477124183,
+                  "recall": 0.5400696864111498,
+                  "f1": 0.5227655986509275,
+                  "auroc": 0.8710150118857665,
+                  "average_precision": 0.5812281580103998,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.6238454925401106,
+              "macro_precision": 0.5661667881206262,
+              "macro_recall": 0.7090687218922953,
+              "macro_auroc": 0.8531158375192646,
+              "macro_average_precision": 0.6620209025380922,
+              "micro_precision": 0.5972350230414747,
+              "micro_recall": 0.7520309477756286,
+              "micro_f1": 0.6657534246575343,
+              "exact_match": 0.4214680347277032,
+              "hamming_loss": 0.1925808997632202,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.3,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 894,
+                  "fp": 256,
+                  "fn": 226,
+                  "tn": 1158,
+                  "support": 1120,
+                  "precision": 0.7773913043478261,
+                  "recall": 0.7982142857142858,
+                  "f1": 0.7876651982378855,
+                  "auroc": 0.8718560567791473,
+                  "average_precision": 0.8387596865015505,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 386,
+                  "fp": 215,
+                  "fn": 262,
+                  "tn": 1671,
+                  "support": 648,
+                  "precision": 0.6422628951747088,
+                  "recall": 0.595679012345679,
+                  "f1": 0.6180944755804644,
+                  "auroc": 0.8767289514682588,
+                  "average_precision": 0.6787566576829409,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 77,
+                  "fp": 18,
+                  "fn": 453,
+                  "tn": 1986,
+                  "support": 530,
+                  "precision": 0.8105263157894737,
+                  "recall": 0.14528301886792452,
+                  "f1": 0.2464,
+                  "auroc": 0.7928633299438859,
+                  "average_precision": 0.5493391079574778,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 92,
+                  "fp": 20,
+                  "fn": 195,
+                  "tn": 2227,
+                  "support": 287,
+                  "precision": 0.8214285714285714,
+                  "recall": 0.3205574912891986,
+                  "f1": 0.46115288220551376,
+                  "auroc": 0.8710150118857665,
+                  "average_precision": 0.5812281580103998,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.5283281390059659,
+              "macro_precision": 0.762902271685145,
+              "macro_recall": 0.464933452054272,
+              "macro_auroc": 0.8531158375192646,
+              "macro_average_precision": 0.6620209025380922,
+              "micro_precision": 0.7400408580183861,
+              "micro_recall": 0.560541586073501,
+              "micro_f1": 0.637904468412943,
+              "exact_match": 0.5181531176006314,
+              "hamming_loss": 0.162292817679558,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "held_out": {
+            "thresholds_tuned": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 483,
+                  "fp": 1318,
+                  "fn": 281,
+                  "tn": 747,
+                  "support": 764,
+                  "precision": 0.2681843420322043,
+                  "recall": 0.6321989528795812,
+                  "f1": 0.37660818713450295,
+                  "auroc": 0.49825247518476723,
+                  "average_precision": 0.2701110056807401,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 44,
+                  "fp": 361,
+                  "fn": 256,
+                  "tn": 2168,
+                  "support": 300,
+                  "precision": 0.10864197530864197,
+                  "recall": 0.14666666666666667,
+                  "f1": 0.12482269503546099,
+                  "auroc": 0.5078015025701859,
+                  "average_precision": 0.11094064355891363,
+                  "threshold": 0.3
+                },
+                "D20": {
+                  "tp": 92,
+                  "fp": 1473,
+                  "fn": 37,
+                  "tn": 1227,
+                  "support": 129,
+                  "precision": 0.05878594249201278,
+                  "recall": 0.7131782945736435,
+                  "f1": 0.10861865407319952,
+                  "auroc": 0.6446080964685617,
+                  "average_precision": 0.11533610612370687,
+                  "threshold": 0.2
+                },
+                "D40": {
+                  "tp": 93,
+                  "fp": 1194,
+                  "fn": 61,
+                  "tn": 1481,
+                  "support": 154,
+                  "precision": 0.07226107226107226,
+                  "recall": 0.6038961038961039,
+                  "f1": 0.12907702984038863,
+                  "auroc": 0.6158101711372739,
+                  "average_precision": 0.08624800539173635,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.184781641520888,
+              "macro_precision": 0.12696833302348282,
+              "macro_recall": 0.5239850045039988,
+              "macro_auroc": 0.5666180613401972,
+              "macro_average_precision": 0.14565894018877423,
+              "micro_precision": 0.14076710162119416,
+              "micro_recall": 0.5285820341499629,
+              "micro_f1": 0.22232630757220925,
+              "exact_match": 0.12195121951219512,
+              "hamming_loss": 0.44017320607988686,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.3,
+                "D20": 0.2,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 483,
+                  "fp": 1318,
+                  "fn": 281,
+                  "tn": 747,
+                  "support": 764,
+                  "precision": 0.2681843420322043,
+                  "recall": 0.6321989528795812,
+                  "f1": 0.37660818713450295,
+                  "auroc": 0.49825247518476723,
+                  "average_precision": 0.2701110056807401,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 5,
+                  "fp": 26,
+                  "fn": 295,
+                  "tn": 2503,
+                  "support": 300,
+                  "precision": 0.16129032258064516,
+                  "recall": 0.016666666666666666,
+                  "f1": 0.030211480362537766,
+                  "auroc": 0.5078015025701859,
+                  "average_precision": 0.11094064355891363,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 34,
+                  "fp": 192,
+                  "fn": 95,
+                  "tn": 2508,
+                  "support": 129,
+                  "precision": 0.1504424778761062,
+                  "recall": 0.26356589147286824,
+                  "f1": 0.19154929577464788,
+                  "auroc": 0.6446080964685617,
+                  "average_precision": 0.11533610612370687,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 39,
+                  "fp": 403,
+                  "fn": 115,
+                  "tn": 2272,
+                  "support": 154,
+                  "precision": 0.08823529411764706,
+                  "recall": 0.2532467532467532,
+                  "f1": 0.13087248322147652,
+                  "auroc": 0.6158101711372739,
+                  "average_precision": 0.08624800539173635,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.18231036162329128,
+              "macro_precision": 0.16703810915165068,
+              "macro_recall": 0.29141956606646735,
+              "macro_auroc": 0.5666180613401972,
+              "macro_average_precision": 0.14565894018877423,
+              "micro_precision": 0.2244,
+              "micro_recall": 0.41648106904231624,
+              "micro_f1": 0.29165583571614245,
+              "exact_match": 0.287734181689643,
+              "hamming_loss": 0.24080947331212443,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "efficientnet_b0_seed7",
+      "architecture": "efficientnet_b0",
+      "seed": 7,
+      "epochs_completed": 20,
+      "training_seconds": 2405.26174734901,
+      "model_mb": 16.317,
+      "params": 4054695,
+      "trainable_params": 5124,
+      "model_path": "reports/experiments/runs/efficientnet_b0_seed7/model.keras",
+      "thresholds": {
+        "D00": 0.5,
+        "D10": 0.35,
+        "D20": 0.25,
+        "D40": 0.25
+      },
+      "requirements": {
+        "macro_f1": 0.6213752939799366,
+        "min_class_f1": 0.5118110236220472,
+        "min_recall": 0.49056603773584906,
+        "heldout_macro_f1": 0.1826868838093746,
+        "heldout_minus_incountry": 0.43868841017056204,
+        "latency_ms": 19.226152624923998,
+        "model_mb": 16.317,
+        "params": 4054695,
+        "checks": {
+          "R1_macro_f1": false,
+          "R1_min_class_f1": true,
+          "R2_min_recall": false,
+          "R3_heldout_macro_f1": false,
+          "R3_max_drop": false,
+          "R4_model_mb": true,
+          "R4_latency_ms": true,
+          "R4_params": true
+        },
+        "passed_R1_R2": false,
+        "passed_R3": false,
+        "passed_R4": true
+      },
+      "metrics": {
+        "architecture": "efficientnet_b0",
+        "seed": 7,
+        "thresholds": {
+          "D00": 0.5,
+          "D10": 0.35,
+          "D20": 0.25,
+          "D40": 0.25
+        },
+        "threshold_source": "validation F1 grid search (frozen before test evaluation)",
+        "prediction_seconds": {
+          "val": 25.5150965990033,
+          "test": 20.997000189992832,
+          "held_out": 23.272638509006356
+        },
+        "partitions": {
+          "val": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 938,
+                  "fp": 248,
+                  "fn": 243,
+                  "tn": 1105,
+                  "support": 1181,
+                  "precision": 0.790893760539629,
+                  "recall": 0.79424216765453,
+                  "f1": 0.7925644275454161,
+                  "auroc": 0.8681895471098502,
+                  "average_precision": 0.8414147840258319,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 515,
+                  "fp": 447,
+                  "fn": 91,
+                  "tn": 1481,
+                  "support": 606,
+                  "precision": 0.5353430353430353,
+                  "recall": 0.8498349834983498,
+                  "f1": 0.6568877551020408,
+                  "auroc": 0.8761580255535927,
+                  "average_precision": 0.6477320813612858,
+                  "threshold": 0.35
+                },
+                "D20": {
+                  "tp": 233,
+                  "fp": 248,
+                  "fn": 271,
+                  "tn": 1782,
+                  "support": 504,
+                  "precision": 0.48440748440748443,
+                  "recall": 0.4623015873015873,
+                  "f1": 0.4730964467005076,
+                  "auroc": 0.760078974118383,
+                  "average_precision": 0.4975539332522386,
+                  "threshold": 0.25
+                },
+                "D40": {
+                  "tp": 148,
+                  "fp": 130,
+                  "fn": 137,
+                  "tn": 2119,
+                  "support": 285,
+                  "precision": 0.5323741007194245,
+                  "recall": 0.519298245614035,
+                  "f1": 0.5257548845470693,
+                  "auroc": 0.8649052600375996,
+                  "average_precision": 0.5879790920385773,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.6120758784737584,
+              "macro_precision": 0.5857545952523933,
+              "macro_recall": 0.6564192460171255,
+              "macro_auroc": 0.8423329517048563,
+              "macro_average_precision": 0.6436699726694834,
+              "micro_precision": 0.6308909528723771,
+              "micro_recall": 0.7119565217391305,
+              "micro_f1": 0.6689768374977203,
+              "exact_match": 0.46685082872928174,
+              "hamming_loss": 0.17906471981057617,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.35,
+                "D20": 0.25,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 938,
+                  "fp": 248,
+                  "fn": 243,
+                  "tn": 1105,
+                  "support": 1181,
+                  "precision": 0.790893760539629,
+                  "recall": 0.79424216765453,
+                  "f1": 0.7925644275454161,
+                  "auroc": 0.8681895471098502,
+                  "average_precision": 0.8414147840258319,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 403,
+                  "fp": 267,
+                  "fn": 203,
+                  "tn": 1661,
+                  "support": 606,
+                  "precision": 0.6014925373134329,
+                  "recall": 0.665016501650165,
+                  "f1": 0.6316614420062696,
+                  "auroc": 0.8761580255535927,
+                  "average_precision": 0.6477320813612858,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 69,
+                  "fp": 17,
+                  "fn": 435,
+                  "tn": 2013,
+                  "support": 504,
+                  "precision": 0.8023255813953488,
+                  "recall": 0.13690476190476192,
+                  "f1": 0.23389830508474577,
+                  "auroc": 0.760078974118383,
+                  "average_precision": 0.4975539332522386,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 88,
+                  "fp": 15,
+                  "fn": 197,
+                  "tn": 2234,
+                  "support": 285,
+                  "precision": 0.8543689320388349,
+                  "recall": 0.3087719298245614,
+                  "f1": 0.4536082474226804,
+                  "auroc": 0.8649052600375996,
+                  "average_precision": 0.5879790920385773,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.527933105514778,
+              "macro_precision": 0.7622702028218115,
+              "macro_recall": 0.47623384025850457,
+              "macro_auroc": 0.8423329517048563,
+              "macro_average_precision": 0.6436699726694834,
+              "micro_precision": 0.732518337408313,
+              "micro_recall": 0.5815217391304348,
+              "micro_f1": 0.6483445141744212,
+              "exact_match": 0.5224940805051302,
+              "hamming_loss": 0.16031965272296764,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "test": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 911,
+                  "fp": 279,
+                  "fn": 209,
+                  "tn": 1135,
+                  "support": 1120,
+                  "precision": 0.7655462184873949,
+                  "recall": 0.8133928571428571,
+                  "f1": 0.7887445887445887,
+                  "auroc": 0.8721187361083047,
+                  "average_precision": 0.8416221850928202,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 546,
+                  "fp": 441,
+                  "fn": 102,
+                  "tn": 1445,
+                  "support": 648,
+                  "precision": 0.5531914893617021,
+                  "recall": 0.8425925925925926,
+                  "f1": 0.6678899082568808,
+                  "auroc": 0.8773516358351989,
+                  "average_precision": 0.6743706866819379,
+                  "threshold": 0.35
+                },
+                "D20": {
+                  "tp": 260,
+                  "fp": 226,
+                  "fn": 270,
+                  "tn": 1778,
+                  "support": 530,
+                  "precision": 0.5349794238683128,
+                  "recall": 0.49056603773584906,
+                  "f1": 0.5118110236220472,
+                  "auroc": 0.7953197378827251,
+                  "average_precision": 0.5558249072336123,
+                  "threshold": 0.25
+                },
+                "D40": {
+                  "tp": 144,
+                  "fp": 126,
+                  "fn": 143,
+                  "tn": 2121,
+                  "support": 287,
+                  "precision": 0.5333333333333333,
+                  "recall": 0.5017421602787456,
+                  "f1": 0.5170556552962298,
+                  "auroc": 0.8685463699954565,
+                  "average_precision": 0.5831873048866966,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.6213752939799366,
+              "macro_precision": 0.5967626162626858,
+              "macro_recall": 0.662073411937511,
+              "macro_auroc": 0.8533341199554214,
+              "macro_average_precision": 0.6637512709737666,
+              "micro_precision": 0.6345039209001023,
+              "micro_recall": 0.7199226305609284,
+              "micro_f1": 0.6745197535338892,
+              "exact_match": 0.4696132596685083,
+              "hamming_loss": 0.17719021310181532,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.35,
+                "D20": 0.25,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 911,
+                  "fp": 279,
+                  "fn": 209,
+                  "tn": 1135,
+                  "support": 1120,
+                  "precision": 0.7655462184873949,
+                  "recall": 0.8133928571428571,
+                  "f1": 0.7887445887445887,
+                  "auroc": 0.8721187361083047,
+                  "average_precision": 0.8416221850928202,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 422,
+                  "fp": 254,
+                  "fn": 226,
+                  "tn": 1632,
+                  "support": 648,
+                  "precision": 0.6242603550295858,
+                  "recall": 0.6512345679012346,
+                  "f1": 0.6374622356495468,
+                  "auroc": 0.8773516358351989,
+                  "average_precision": 0.6743706866819379,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 74,
+                  "fp": 13,
+                  "fn": 456,
+                  "tn": 1991,
+                  "support": 530,
+                  "precision": 0.8505747126436781,
+                  "recall": 0.13962264150943396,
+                  "f1": 0.23987034035656402,
+                  "auroc": 0.7953197378827251,
+                  "average_precision": 0.5558249072336123,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 85,
+                  "fp": 18,
+                  "fn": 202,
+                  "tn": 2229,
+                  "support": 287,
+                  "precision": 0.8252427184466019,
+                  "recall": 0.2961672473867596,
+                  "f1": 0.4358974358974359,
+                  "auroc": 0.8685463699954565,
+                  "average_precision": 0.5831873048866966,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.525493650162034,
+              "macro_precision": 0.7664060011518152,
+              "macro_recall": 0.4751043284850713,
+              "macro_auroc": 0.8533341199554214,
+              "macro_average_precision": 0.6637512709737666,
+              "micro_precision": 0.72568093385214,
+              "micro_recall": 0.5771760154738879,
+              "micro_f1": 0.642964878258996,
+              "exact_match": 0.5114443567482242,
+              "hamming_loss": 0.16347671665351224,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "held_out": {
+            "thresholds_tuned": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 498,
+                  "fp": 1353,
+                  "fn": 266,
+                  "tn": 712,
+                  "support": 764,
+                  "precision": 0.26904376012965964,
+                  "recall": 0.6518324607329843,
+                  "f1": 0.38087954110898664,
+                  "auroc": 0.5002227983215648,
+                  "average_precision": 0.27117088921374666,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 26,
+                  "fp": 251,
+                  "fn": 274,
+                  "tn": 2278,
+                  "support": 300,
+                  "precision": 0.09386281588447654,
+                  "recall": 0.08666666666666667,
+                  "f1": 0.09012131715771231,
+                  "auroc": 0.5214854356135495,
+                  "average_precision": 0.11261909429855685,
+                  "threshold": 0.35
+                },
+                "D20": {
+                  "tp": 92,
+                  "fp": 1316,
+                  "fn": 37,
+                  "tn": 1384,
+                  "support": 129,
+                  "precision": 0.06534090909090909,
+                  "recall": 0.7131782945736435,
+                  "f1": 0.11971372804163956,
+                  "auroc": 0.6636950904392765,
+                  "average_precision": 0.13403252121425435,
+                  "threshold": 0.25
+                },
+                "D40": {
+                  "tp": 85,
+                  "fp": 975,
+                  "fn": 69,
+                  "tn": 1700,
+                  "support": 154,
+                  "precision": 0.08018867924528301,
+                  "recall": 0.551948051948052,
+                  "f1": 0.1400329489291598,
+                  "auroc": 0.6092875348950115,
+                  "average_precision": 0.08396031136285326,
+                  "threshold": 0.25
+                }
+              },
+              "macro_f1": 0.1826868838093746,
+              "macro_precision": 0.1271090410875821,
+              "macro_recall": 0.5009063684803365,
+              "macro_auroc": 0.5736727148173506,
+              "macro_average_precision": 0.1504457040223528,
+              "micro_precision": 0.15252393385552654,
+              "micro_recall": 0.520415738678545,
+              "micro_f1": 0.2359077906781087,
+              "exact_match": 0.14492753623188406,
+              "hamming_loss": 0.40129020855425945,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.35,
+                "D20": 0.25,
+                "D40": 0.25
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 498,
+                  "fp": 1353,
+                  "fn": 266,
+                  "tn": 712,
+                  "support": 764,
+                  "precision": 0.26904376012965964,
+                  "recall": 0.6518324607329843,
+                  "f1": 0.38087954110898664,
+                  "auroc": 0.5002227983215648,
+                  "average_precision": 0.27117088921374666,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 6,
+                  "fp": 38,
+                  "fn": 294,
+                  "tn": 2491,
+                  "support": 300,
+                  "precision": 0.13636363636363635,
+                  "recall": 0.02,
+                  "f1": 0.03488372093023256,
+                  "auroc": 0.5214854356135495,
+                  "average_precision": 0.11261909429855685,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 45,
+                  "fp": 326,
+                  "fn": 84,
+                  "tn": 2374,
+                  "support": 129,
+                  "precision": 0.12129380053908356,
+                  "recall": 0.3488372093023256,
+                  "f1": 0.18,
+                  "auroc": 0.6636950904392765,
+                  "average_precision": 0.13403252121425435,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 32,
+                  "fp": 305,
+                  "fn": 122,
+                  "tn": 2370,
+                  "support": 154,
+                  "precision": 0.09495548961424333,
+                  "recall": 0.2077922077922078,
+                  "f1": 0.13034623217922606,
+                  "auroc": 0.6092875348950115,
+                  "average_precision": 0.08396031136285326,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.18152737355461132,
+              "macro_precision": 0.15541417166165572,
+              "macro_recall": 0.30711546945687945,
+              "macro_auroc": 0.5736727148173506,
+              "macro_average_precision": 0.1504457040223528,
+              "micro_precision": 0.22320399538993468,
+              "micro_recall": 0.43132887899034894,
+              "micro_f1": 0.29417721518987344,
+              "exact_match": 0.2767762460233298,
+              "hamming_loss": 0.2463768115942029,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mobilenet_v2_seed20241208",
+      "architecture": "mobilenet_v2",
+      "seed": 20241208,
+      "epochs_completed": 17,
+      "training_seconds": 1282.5404641540008,
+      "model_mb": 9.239,
+      "params": 2263108,
+      "trainable_params": 5124,
+      "model_path": "reports/experiments/runs/mobilenet_v2_seed20241208/model.keras",
+      "thresholds": {
+        "D00": 0.5,
+        "D10": 0.3,
+        "D20": 0.25,
+        "D40": 0.15
+      },
+      "requirements": {
+        "macro_f1": 0.6224020195142129,
+        "min_class_f1": 0.5311077389984825,
+        "min_recall": 0.6097560975609756,
+        "heldout_macro_f1": 0.14037668981044563,
+        "heldout_minus_incountry": 0.4820253297037673,
+        "latency_ms": 14.984708875090291,
+        "model_mb": 9.239,
+        "params": 2263108,
+        "checks": {
+          "R1_macro_f1": false,
+          "R1_min_class_f1": true,
+          "R2_min_recall": true,
+          "R3_heldout_macro_f1": false,
+          "R3_max_drop": false,
+          "R4_model_mb": true,
+          "R4_latency_ms": true,
+          "R4_params": true
+        },
+        "passed_R1_R2": false,
+        "passed_R3": false,
+        "passed_R4": true
+      },
+      "metrics": {
+        "architecture": "mobilenet_v2",
+        "seed": 20241208,
+        "thresholds": {
+          "D00": 0.5,
+          "D10": 0.3,
+          "D20": 0.25,
+          "D40": 0.15
+        },
+        "threshold_source": "validation F1 grid search (frozen before test evaluation)",
+        "prediction_seconds": {
+          "val": 16.86144347899244,
+          "test": 14.90641267799947,
+          "held_out": 16.083691057996475
+        },
+        "partitions": {
+          "val": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 945,
+                  "fp": 287,
+                  "fn": 236,
+                  "tn": 1066,
+                  "support": 1181,
+                  "precision": 0.7670454545454546,
+                  "recall": 0.8001693480101609,
+                  "f1": 0.7832573559883962,
+                  "auroc": 0.8566706281334231,
+                  "average_precision": 0.8285000347390091,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 504,
+                  "fp": 452,
+                  "fn": 102,
+                  "tn": 1476,
+                  "support": 606,
+                  "precision": 0.5271966527196653,
+                  "recall": 0.8316831683168316,
+                  "f1": 0.645326504481434,
+                  "auroc": 0.8735278610848638,
+                  "average_precision": 0.6471261962753795,
+                  "threshold": 0.3
+                },
+                "D20": {
+                  "tp": 297,
+                  "fp": 429,
+                  "fn": 207,
+                  "tn": 1601,
+                  "support": 504,
+                  "precision": 0.4090909090909091,
+                  "recall": 0.5892857142857143,
+                  "f1": 0.48292682926829267,
+                  "auroc": 0.7686703416998983,
+                  "average_precision": 0.5039102581860615,
+                  "threshold": 0.25
+                },
+                "D40": {
+                  "tp": 183,
+                  "fp": 148,
+                  "fn": 102,
+                  "tn": 2101,
+                  "support": 285,
+                  "precision": 0.552870090634441,
+                  "recall": 0.6421052631578947,
+                  "f1": 0.5941558441558441,
+                  "auroc": 0.88049113446132,
+                  "average_precision": 0.6193900959211726,
+                  "threshold": 0.15
+                }
+              },
+              "macro_f1": 0.6264166334734917,
+              "macro_precision": 0.5640507767476175,
+              "macro_recall": 0.7158108734426505,
+              "macro_auroc": 0.8448399913448763,
+              "macro_average_precision": 0.6497316462804057,
+              "micro_precision": 0.5944530046224962,
+              "micro_recall": 0.7488354037267081,
+              "micro_f1": 0.6627727194640096,
+              "exact_match": 0.4218626677190213,
+              "hamming_loss": 0.1936661404893449,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.3,
+                "D20": 0.25,
+                "D40": 0.15
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 945,
+                  "fp": 287,
+                  "fn": 236,
+                  "tn": 1066,
+                  "support": 1181,
+                  "precision": 0.7670454545454546,
+                  "recall": 0.8001693480101609,
+                  "f1": 0.7832573559883962,
+                  "auroc": 0.8566706281334231,
+                  "average_precision": 0.8285000347390091,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 348,
+                  "fp": 220,
+                  "fn": 258,
+                  "tn": 1708,
+                  "support": 606,
+                  "precision": 0.6126760563380281,
+                  "recall": 0.5742574257425742,
+                  "f1": 0.5928449744463373,
+                  "auroc": 0.8735278610848638,
+                  "average_precision": 0.6471261962753795,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 88,
+                  "fp": 38,
+                  "fn": 416,
+                  "tn": 1992,
+                  "support": 504,
+                  "precision": 0.6984126984126984,
+                  "recall": 0.1746031746031746,
+                  "f1": 0.27936507936507937,
+                  "auroc": 0.7686703416998983,
+                  "average_precision": 0.5039102581860615,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 55,
+                  "fp": 8,
+                  "fn": 230,
+                  "tn": 2241,
+                  "support": 285,
+                  "precision": 0.873015873015873,
+                  "recall": 0.19298245614035087,
+                  "f1": 0.3160919540229885,
+                  "auroc": 0.88049113446132,
+                  "average_precision": 0.6193900959211726,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.4928898409557004,
+              "macro_precision": 0.7377875205780134,
+              "macro_recall": 0.43550310112406515,
+              "macro_auroc": 0.8448399913448763,
+              "macro_average_precision": 0.6497316462804057,
+              "micro_precision": 0.7219708396178984,
+              "micro_recall": 0.5574534161490683,
+              "micro_f1": 0.6291347207009858,
+              "exact_match": 0.4976322020520916,
+              "hamming_loss": 0.1670284135753749,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "test": {
+            "thresholds_tuned": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 906,
+                  "fp": 340,
+                  "fn": 214,
+                  "tn": 1074,
+                  "support": 1120,
+                  "precision": 0.7271268057784912,
+                  "recall": 0.8089285714285714,
+                  "f1": 0.7658495350803043,
+                  "auroc": 0.8495308395635481,
+                  "average_precision": 0.792854252621408,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 537,
+                  "fp": 439,
+                  "fn": 111,
+                  "tn": 1447,
+                  "support": 648,
+                  "precision": 0.5502049180327869,
+                  "recall": 0.8287037037037037,
+                  "f1": 0.6613300492610837,
+                  "auroc": 0.8671865794744903,
+                  "average_precision": 0.657910172751613,
+                  "threshold": 0.3
+                },
+                "D20": {
+                  "tp": 352,
+                  "fp": 443,
+                  "fn": 178,
+                  "tn": 1561,
+                  "support": 530,
+                  "precision": 0.4427672955974843,
+                  "recall": 0.6641509433962264,
+                  "f1": 0.5313207547169811,
+                  "auroc": 0.791499077317064,
+                  "average_precision": 0.5458640700143391,
+                  "threshold": 0.25
+                },
+                "D40": {
+                  "tp": 175,
+                  "fp": 197,
+                  "fn": 112,
+                  "tn": 2050,
+                  "support": 287,
+                  "precision": 0.47043010752688175,
+                  "recall": 0.6097560975609756,
+                  "f1": 0.5311077389984825,
+                  "auroc": 0.8716616347929643,
+                  "average_precision": 0.5748966576498136,
+                  "threshold": 0.15
+                }
+              },
+              "macro_f1": 0.6224020195142129,
+              "macro_precision": 0.547632281733911,
+              "macro_recall": 0.7278848290223693,
+              "macro_auroc": 0.8449695327870168,
+              "macro_average_precision": 0.6428812882592934,
+              "micro_precision": 0.5812924166420773,
+              "micro_recall": 0.7620889748549323,
+              "micro_f1": 0.6595246066287245,
+              "exact_match": 0.40410418310970797,
+              "hamming_loss": 0.20067087608524073,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.3,
+                "D20": 0.25,
+                "D40": 0.15
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2534,
+              "per_class": {
+                "D00": {
+                  "tp": 906,
+                  "fp": 340,
+                  "fn": 214,
+                  "tn": 1074,
+                  "support": 1120,
+                  "precision": 0.7271268057784912,
+                  "recall": 0.8089285714285714,
+                  "f1": 0.7658495350803043,
+                  "auroc": 0.8495308395635481,
+                  "average_precision": 0.792854252621408,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 352,
+                  "fp": 215,
+                  "fn": 296,
+                  "tn": 1671,
+                  "support": 648,
+                  "precision": 0.6208112874779541,
+                  "recall": 0.5432098765432098,
+                  "f1": 0.5794238683127572,
+                  "auroc": 0.8671865794744903,
+                  "average_precision": 0.657910172751613,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 102,
+                  "fp": 39,
+                  "fn": 428,
+                  "tn": 1965,
+                  "support": 530,
+                  "precision": 0.723404255319149,
+                  "recall": 0.19245283018867926,
+                  "f1": 0.30402384500745155,
+                  "auroc": 0.791499077317064,
+                  "average_precision": 0.5458640700143391,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 54,
+                  "fp": 12,
+                  "fn": 233,
+                  "tn": 2235,
+                  "support": 287,
+                  "precision": 0.8181818181818182,
+                  "recall": 0.18815331010452963,
+                  "f1": 0.3059490084985836,
+                  "auroc": 0.8716616347929643,
+                  "average_precision": 0.5748966576498136,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.4888115642247741,
+              "macro_precision": 0.7223810416893531,
+              "macro_recall": 0.43318614706624753,
+              "macro_auroc": 0.8449695327870168,
+              "macro_average_precision": 0.6428812882592934,
+              "micro_precision": 0.7,
+              "micro_recall": 0.5470019342359768,
+              "micro_f1": 0.614115092290988,
+              "exact_match": 0.47474348855564324,
+              "hamming_loss": 0.17531570639305447,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          },
+          "held_out": {
+            "thresholds_tuned": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 354,
+                  "fp": 900,
+                  "fn": 410,
+                  "tn": 1165,
+                  "support": 764,
+                  "precision": 0.2822966507177033,
+                  "recall": 0.46335078534031415,
+                  "f1": 0.3508424182358771,
+                  "auroc": 0.5138667393481485,
+                  "average_precision": 0.2877022102022173,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 4,
+                  "fp": 36,
+                  "fn": 296,
+                  "tn": 2493,
+                  "support": 300,
+                  "precision": 0.1,
+                  "recall": 0.013333333333333334,
+                  "f1": 0.023529411764705882,
+                  "auroc": 0.47135692632133913,
+                  "average_precision": 0.10182482921737322,
+                  "threshold": 0.3
+                },
+                "D20": {
+                  "tp": 25,
+                  "fp": 273,
+                  "fn": 104,
+                  "tn": 2427,
+                  "support": 129,
+                  "precision": 0.08389261744966443,
+                  "recall": 0.1937984496124031,
+                  "f1": 0.117096018735363,
+                  "auroc": 0.5593453919035314,
+                  "average_precision": 0.06768604139668069,
+                  "threshold": 0.25
+                },
+                "D40": {
+                  "tp": 9,
+                  "fp": 94,
+                  "fn": 145,
+                  "tn": 2581,
+                  "support": 154,
+                  "precision": 0.08737864077669903,
+                  "recall": 0.05844155844155844,
+                  "f1": 0.07003891050583658,
+                  "auroc": 0.6005971598494962,
+                  "average_precision": 0.07315623776802954,
+                  "threshold": 0.15
+                }
+              },
+              "macro_f1": 0.14037668981044563,
+              "macro_precision": 0.1383919772360167,
+              "macro_recall": 0.18223103168190224,
+              "macro_auroc": 0.5362915543556288,
+              "macro_average_precision": 0.1325923296460752,
+              "micro_precision": 0.2312684365781711,
+              "micro_recall": 0.29101707498144025,
+              "micro_f1": 0.2577251808021039,
+              "exact_match": 0.37999293036408627,
+              "hamming_loss": 0.19954047366560623,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.3,
+                "D20": 0.25,
+                "D40": 0.15
+              }
+            },
+            "thresholds_0_5": {
+              "images": 2829,
+              "per_class": {
+                "D00": {
+                  "tp": 354,
+                  "fp": 900,
+                  "fn": 410,
+                  "tn": 1165,
+                  "support": 764,
+                  "precision": 0.2822966507177033,
+                  "recall": 0.46335078534031415,
+                  "f1": 0.3508424182358771,
+                  "auroc": 0.5138667393481485,
+                  "average_precision": 0.2877022102022173,
+                  "threshold": 0.5
+                },
+                "D10": {
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 300,
+                  "tn": 2529,
+                  "support": 300,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "auroc": 0.47135692632133913,
+                  "average_precision": 0.10182482921737322,
+                  "threshold": 0.5
+                },
+                "D20": {
+                  "tp": 1,
+                  "fp": 8,
+                  "fn": 128,
+                  "tn": 2692,
+                  "support": 129,
+                  "precision": 0.1111111111111111,
+                  "recall": 0.007751937984496124,
+                  "f1": 0.014492753623188406,
+                  "auroc": 0.5593453919035314,
+                  "average_precision": 0.06768604139668069,
+                  "threshold": 0.5
+                },
+                "D40": {
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 154,
+                  "tn": 2675,
+                  "support": 154,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "auroc": 0.6005971598494962,
+                  "average_precision": 0.07315623776802954,
+                  "threshold": 0.5
+                }
+              },
+              "macro_f1": 0.09133379296476637,
+              "macro_precision": 0.09835194045720361,
+              "macro_recall": 0.11777568083120257,
+              "macro_auroc": 0.5362915543556288,
+              "macro_average_precision": 0.1325923296460752,
+              "micro_precision": 0.281076801266825,
+              "micro_recall": 0.2635486265775798,
+              "micro_f1": 0.27203065134099613,
+              "exact_match": 0.4323082361258395,
+              "hamming_loss": 0.167903852951573,
+              "thresholds": {
+                "D00": 0.5,
+                "D10": 0.5,
+                "D20": 0.5,
+                "D40": 0.5
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "selection": {
+    "selected_run": "efficientnet_b0_seed20241208",
+    "selected_architecture": "efficientnet_b0",
+    "selected_seed": 20241208,
+    "rule": "R4-compliant candidate with highest held-out-country macro-F1 among those meeting R1/R2; if none meets R1/R2, best R4-compliant held-out macro-F1 with shortfalls reported.",
+    "fallback_used": true,
+    "candidates_meeting_R1_R2": []
+  }
+}

@@ -1,0 +1,308 @@
+[
+  {
+    "relative_path": "China_Drone/train/images/China_Drone_001449.jpg",
+    "subset": "China_Drone",
+    "true_labels": [],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00",
+      "D10"
+    ],
+    "probabilities": {
+      "D00": 0.9544,
+      "D10": 0.4897,
+      "D20": 0.0291,
+      "D40": 0.0013
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.9544,
+    "partition": "test",
+    "saved_image": "images/00_China_Drone_001449.jpg",
+    "source_image": "China_Drone/train/images/China_Drone_001449.jpg"
+  },
+  {
+    "relative_path": "China_Drone/train/images/China_Drone_000084.jpg",
+    "subset": "China_Drone",
+    "true_labels": [
+      "D00"
+    ],
+    "predicted_labels": [],
+    "missed_labels": [
+      "D00"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.5976,
+      "D10": 0.1313,
+      "D20": 0.126,
+      "D40": 0.0521
+    },
+    "category": "missed_all_damage",
+    "max_probability": 0.5976,
+    "partition": "test",
+    "saved_image": "images/01_China_Drone_000084.jpg",
+    "source_image": "China_Drone/train/images/China_Drone_000084.jpg"
+  },
+  {
+    "relative_path": "China_Drone/train/images/China_Drone_001830.jpg",
+    "subset": "China_Drone",
+    "true_labels": [
+      "D10"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00"
+    ],
+    "probabilities": {
+      "D00": 0.9751,
+      "D10": 0.4656,
+      "D20": 0.0145,
+      "D40": 0.0005
+    },
+    "category": "false_positive_class",
+    "max_probability": 0.9751,
+    "partition": "test",
+    "saved_image": "images/02_China_Drone_001830.jpg",
+    "source_image": "China_Drone/train/images/China_Drone_001830.jpg"
+  },
+  {
+    "relative_path": "China_MotorBike/train/images/China_MotorBike_000785.jpg",
+    "subset": "China_MotorBike",
+    "true_labels": [
+      "D00",
+      "D10",
+      "D20"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [
+      "D20"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.9118,
+      "D10": 0.2683,
+      "D20": 0.0652,
+      "D40": 0.0045
+    },
+    "category": "missed_class_in_multilabel",
+    "max_probability": 0.9118,
+    "partition": "test",
+    "saved_image": "images/03_China_MotorBike_000785.jpg",
+    "source_image": "China_MotorBike/train/images/China_MotorBike_000785.jpg"
+  },
+  {
+    "relative_path": "China_MotorBike/train/images/China_MotorBike_000893.jpg",
+    "subset": "China_MotorBike",
+    "true_labels": [
+      "D00",
+      "D20"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [
+      "D20"
+    ],
+    "extra_labels": [
+      "D10"
+    ],
+    "probabilities": {
+      "D00": 0.8967,
+      "D10": 0.3249,
+      "D20": 0.0815,
+      "D40": 0.0049
+    },
+    "category": "wrong_class_and_missed",
+    "max_probability": 0.8967,
+    "partition": "test",
+    "saved_image": "images/04_China_MotorBike_000893.jpg",
+    "source_image": "China_MotorBike/train/images/China_MotorBike_000893.jpg"
+  },
+  {
+    "relative_path": "China_Drone/train/images/China_Drone_001609.jpg",
+    "subset": "China_Drone",
+    "true_labels": [],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00",
+      "D10"
+    ],
+    "probabilities": {
+      "D00": 0.826,
+      "D10": 0.6696,
+      "D20": 0.0735,
+      "D40": 0.0066
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.826,
+    "partition": "test",
+    "saved_image": "images/05_China_Drone_001609.jpg",
+    "source_image": "China_Drone/train/images/China_Drone_001609.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_002280.jpg",
+    "subset": "Czech",
+    "true_labels": [],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00",
+      "D10"
+    ],
+    "probabilities": {
+      "D00": 0.7783,
+      "D10": 0.265,
+      "D20": 0.1385,
+      "D40": 0.0203
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.7783,
+    "partition": "held_out",
+    "saved_image": "images/06_Czech_002280.jpg",
+    "source_image": "Czech/train/images/Czech_002280.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_000167.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D00"
+    ],
+    "predicted_labels": [],
+    "missed_labels": [
+      "D00"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.5993,
+      "D10": 0.162,
+      "D20": 0.1422,
+      "D40": 0.0418
+    },
+    "category": "missed_all_damage",
+    "max_probability": 0.5993,
+    "partition": "held_out",
+    "saved_image": "images/07_Czech_000167.jpg",
+    "source_image": "Czech/train/images/Czech_000167.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_000744.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D10"
+    ],
+    "predicted_labels": [
+      "D00",
+      "D10"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00"
+    ],
+    "probabilities": {
+      "D00": 0.782,
+      "D10": 0.2796,
+      "D20": 0.1298,
+      "D40": 0.0224
+    },
+    "category": "false_positive_class",
+    "max_probability": 0.782,
+    "partition": "held_out",
+    "saved_image": "images/08_Czech_000744.jpg",
+    "source_image": "Czech/train/images/Czech_000744.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_001825.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D00",
+      "D40"
+    ],
+    "predicted_labels": [
+      "D00"
+    ],
+    "missed_labels": [
+      "D40"
+    ],
+    "extra_labels": [],
+    "probabilities": {
+      "D00": 0.6851,
+      "D10": 0.154,
+      "D20": 0.1239,
+      "D40": 0.0292
+    },
+    "category": "missed_class_in_multilabel",
+    "max_probability": 0.6851,
+    "partition": "held_out",
+    "saved_image": "images/09_Czech_001825.jpg",
+    "source_image": "Czech/train/images/Czech_001825.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_000568.jpg",
+    "subset": "Czech",
+    "true_labels": [
+      "D40"
+    ],
+    "predicted_labels": [
+      "D00"
+    ],
+    "missed_labels": [
+      "D40"
+    ],
+    "extra_labels": [
+      "D00"
+    ],
+    "probabilities": {
+      "D00": 0.6713,
+      "D10": 0.1241,
+      "D20": 0.1476,
+      "D40": 0.027
+    },
+    "category": "wrong_class_and_missed",
+    "max_probability": 0.6713,
+    "partition": "held_out",
+    "saved_image": "images/10_Czech_000568.jpg",
+    "source_image": "Czech/train/images/Czech_000568.jpg"
+  },
+  {
+    "relative_path": "Czech/train/images/Czech_002096.jpg",
+    "subset": "Czech",
+    "true_labels": [],
+    "predicted_labels": [
+      "D00"
+    ],
+    "missed_labels": [],
+    "extra_labels": [
+      "D00"
+    ],
+    "probabilities": {
+      "D00": 0.7207,
+      "D10": 0.2438,
+      "D20": 0.1271,
+      "D40": 0.0261
+    },
+    "category": "false_positive_on_negative",
+    "max_probability": 0.7207,
+    "partition": "held_out",
+    "saved_image": "images/11_Czech_002096.jpg",
+    "source_image": "Czech/train/images/Czech_002096.jpg"
+  }
+]
