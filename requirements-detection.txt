@@ -1,0 +1,14 @@
+# Optional Week 1 detection stack (YOLOv8n / PyTorch)
+#
+# The course framework for the compliant PaveGuard submission is
+# TensorFlow/Keras Sequential, implemented in `src/paveguard/classification/`.
+# The original Week 1 YOLOv8n/PyTorch exploration (`src/paveguard/augmentation.py`,
+# `splits.py`, `dataset_audit.py`, `config.py`) is preserved for history and is
+# NOT claimed as TensorFlow/Keras compliance. Install this file only if you
+# want to rerun that historical detection arm.
+#
+#   pip install -r requirements-detection.txt
+
+ultralytics==8.4.230
+torch==2.15.0
+torchvision==0.29.2
