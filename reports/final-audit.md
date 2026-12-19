@@ -39,11 +39,19 @@ All checks below were executed with observed output. Nothing is marked verified 
 | Literature exports | `export_literature_matrix.py`, `export_literature_table.py` | 29 rows parsed (26 in-window + 3 outside-window); `.csv/.md/.xlsx/.docx` regenerated with corrected wording | PASS |
 | Proposal PDF | `build_proposal_pdf.py` + `pypdf` | **2 pages** (limit 2) with confirmed roster | PASS |
 | Git safety (pre-state) | `git status --short`, `git log` | 11 pre-existing commits preserved; no reset/rebase/amend/force; no remote; identity Abbas only | PASS |
-| Submission ZIP | `scripts/build_submission_zip.py` after the correction commit, then `zipfile.testzip()` | Pending post-commit build — recorded in §B addendum below after the final rebuild | PENDING |
+| Submission ZIP | `scripts/build_submission_zip.py` after the correction commit, then `zipfile.testzip()` | **PASS** — `testzip()` None, 207 entries, `GIT_LINK.txt` = `17b4fa2…` + NOT YET PUSHED (details in §B addendum) | PASS |
 
 ### §B addendum — post-commit ZIP verification
 
-*(filled in after the correction commit and the final ZIP rebuild; see §16 of the delivery report for exact size)*
+Run after the correction commit (`17b4fa2`) with `scripts/build_submission_zip.py`:
+
+* `zipfile.testzip()` → **`None`** (no corrupt entries), **207 entries**.
+* Snapshot exported from local commit **`17b4fa2e860d104e5726b41b57c7b742fd511e53`** (correction commit), no remote.
+* `GIT_LINK.txt` inside the ZIP records the proposed URL `https://github.com/abbk1214/paveguard-road-damage-detection.git`, that commit ID, and **NOT YET PUSHED** — honest status, no remote exists.
+* Key contents verified present: root copy of `F2024AI046_AI335L_Report.pdf`, all four submission PDFs, `models/model.keras`, `README.md`, `requirements.txt`.
+* The ZIP is rebuilt once more at the final commit of this audit (this addendum's own commit) so the snapshot matches final `HEAD`; entry count is unchanged (207 — no files added). Exact byte size of that final rebuild is reported in the delivery report (§16), because recording it here would change the file and thus the ZIP again.
+
+**Verdict: PASS** (ZIP integrity, inventory and honest `GIT_LINK.txt` confirmed).
 
 ---
 
@@ -105,7 +113,7 @@ Statuses used: **PASS · FAIL · PARTIAL · NOT VERIFIED · BLOCKED** (plus DRAF
 | Frozen protocol | `reports/research/ccp-protocol.md` | | unchanged (16 Dec 2026) |
 | Split manifest | `reports/research/split-manifest.json` | | SHA-256 recorded inside the audit JSON |
 | Compliance / status | `reports/compliance-matrix.md`, `reports/execution-status.md`, `reports/final-audit.md` | | this document |
-| Submission ZIP | `reports/submission/AI335L_F2024AI046_Project.zip` | {{ZIP_SIZE}} | {{ZIP_NOTE}} (git-ignored; rebuilt from the final commit) |
+| Submission ZIP | `reports/submission/AI335L_F2024AI046_Project.zip` | rebuilt at final HEAD (size reported in delivery report) | `testzip()` None, 207 entries; `GIT_LINK.txt` = local commit + **NOT YET PUSHED**; git-ignored; rebuilt from the final commit (see §B addendum) |
 
 ---
 
