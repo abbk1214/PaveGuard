@@ -57,7 +57,7 @@ def build(out_path: Path) -> tuple[str, int]:
             "=============================================\n"
             f"Repository URL (proposed): {PROPOSED_URL}\n"
             f"Final commit ID (local snapshot in this ZIP): {commit}\n"
-            f"Commit date (UTC): {git('show', '-s', '--format=%cI', 'HEAD')}\n"
+            f"Commit date: {git('show', '-s', '--format=%cI', 'HEAD')}\n"
             f"ZIP built (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}\n\n"
             "STATUS: NOT YET PUSHED — awaiting explicit team/lead authorisation.\n"
             "The repository above has not been created, and this commit exists only in\n"
