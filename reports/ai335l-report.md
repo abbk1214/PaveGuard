@@ -1,8 +1,8 @@
 # PaveGuard: TensorFlow/Keras Sequential Road-Damage Classification on RDD2022
 
-**Course:** AI335L Semester Project | **Team (4 members required):** Abbas (F2024AI046); `[MEMBER 2 NAME / REG ID]`; `[MEMBER 3 NAME / REG ID]`; `[MEMBER 4 NAME / REG ID]`
+**Course:** AI335L Semester Project | **Team (4 members):** Abbas (F2024AI046, Group Leader); Abdul Rafey (F2024AI047); Hamza Rehan (F2024AI019); Muhammad Ahmad (F2024AI009) | **LeaderRegID:** F2024AI046
 
-> **DRAFT — student review and rewrite required before submission.** All numbers were generated from saved run artefacts in `reports/experiments/`; verify them and rewrite the prose in the team's own words. Member names, registration IDs, GitHub usernames and contribution rows are placeholders until supplied.
+> **DRAFT — student review and rewrite required before submission.** All numbers were generated from saved run artefacts in `reports/experiments/`; verify them and rewrite the prose in the team's own words. Member names and registration IDs are confirmed; no GitHub usernames exist for members other than Abbas (`abbk1214`), and the contribution rows reflect only verified repository evidence and must be reviewed by the team.
 
 ## Abstract
 
@@ -14,7 +14,7 @@ Road cracks and potholes are widespread infrastructure defects whose manual insp
 
 ## 2. Dataset and Preprocessing
 
-RDD2022 (Figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY-SA 4.0) is a multi-country road-damage benchmark [1]. Five official subsets were extracted (China_MotorBike 1,977; China_Drone 2,401; United_States 4,804; India 7,706; Czech 2,829 held out), giving **19,717 images** after removing one byte-identical duplicate. Labels come from official XML boxes; images with no target box are kept as negatives. The leakage-aware split groups near-duplicates (perceptual hash plus 8x8 normalised cross-correlation confirmation), matches negative fractions within subsets and keeps Czech entirely out of train/validation/test.
+RDD2022 (Figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY-SA 4.0) is a multi-country road-damage benchmark [1]. Five official subsets were extracted (China_MotorBike 1,977; China_Drone 2,401; United_States 4,804; India 7,706; Czech 2,829 held out), giving **19,717 images** after removing one byte-identical duplicate. China_MotorBike is about 10% of this corpus; no motorcycle-specific evaluation was performed, so the model is not proven motorcycle-specific. Labels come from official XML boxes; images with no target box are kept as negatives. The leakage-aware split groups near-duplicates (16x16 average-hash perceptual clustering confirmed by 64x64 grayscale normalised cross-correlation), matches negative fractions within subsets and keeps Czech entirely out of train/validation/test.
 
 | Partition | Images | Negatives | D00 pos. | D10 pos. | D20 pos. | D40 pos. |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -39,7 +39,7 @@ Images are decoded as RGB, resized to 128x128 and passed as float32 pixels; each
 
 **Evaluation.** Per-class thresholds are tuned on validation F1 (grid 0.05-0.95) and frozen before test evaluation. Metrics include per-class precision, recall, F1, support and TP/FP/FN; macro/micro F1, exact-match and Hamming loss; AUROC/average precision where defined; parameters, model size, training time and CPU latency; learning curves; and at least five failure cases.
 
-**Unseen-input demonstration.** `app/app.py` is a Gradio interface that loads the exported selected model (`models/model.keras`, 16.32 MB, metadata/SHA-256 in `models/model_metadata.json`) and lets a user upload a road image, click **Analyze Road**, and see supported classes above thresholds, probabilities, inference time and scope/limitations. Invalid or non-image inputs return a clear error. The notebook also runs single-image inference on the committed sample. The report and demo use validation-tuned thresholds.
+**Unseen-input demonstration.** `app/app.py` is a Gradio interface that loads the exported selected model (`models/model.keras`, 16.32 MB, metadata/SHA-256 in `models/model_metadata.json`) and lets a user upload a road image, click **Analyze Road**, and see supported classes above thresholds, probabilities, inference time and scope/limitations. The server runs locally only (no backend upload, storage or transmission). An all-zero output means none of the four supported classes was flagged above its threshold — it does **not** mean the road is clean, undamaged or safe. Invalid or non-image inputs return a clear error. The notebook also runs single-image inference on the committed sample. The report and demo use validation-tuned thresholds.
 
 ## 4. Results and Analysis
 
@@ -129,7 +129,9 @@ PaveGuard delivered a complete TensorFlow/Keras Sequential workflow for multi-la
 
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
-| Abbas (Group member) | F2024AI046 | Literature verification; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; Gradio demo; data sample; draft report/README/ZIP assembly |
-| `[TEAMMATE 2 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 3 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 4 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
+| Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; Gradio demo; data sample; draft report/README/ZIP assembly (verified: sole author of all Git commits) |
+| Abdul Rafey (Group member) | F2024AI047 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+
+> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.

@@ -46,30 +46,42 @@ Core experiments, evaluation, selected-model export, demo, notebooks, reports/sl
 ### 4. Demo, notebooks and reports
 * `app/app.py` Gradio app implemented; browser-tested with Playwright 1.65.0 + Firefox (Chromium unavailable due missing shared library; Firefox bundled browser worked). Results: sample `03_D00_China_Drone_000007.jpg` → D00 0.782, D10 0.389, 2 of 4 classes flagged; empty click and invalid text file rejected with clear messages and no fake screening summary; mobile 390×844 width 0 horizontal overflow; no uncaught page errors. Screenshots in `/tmp/opencode/gradio-*.png`.
 * `scripts/build_notebooks.py` fixed to locate repo root portably; `--execute` ran cleanly with 23 cells, 33 outputs, 0 errors:
-  * `reports/submission/F2024AI046_CCP_AI335.ipynb` (provisional leader ID);
+  * `reports/submission/F2024AI046_CCP_AI335.ipynb` (LeaderRegID F2024AI046, confirmed);
   * `notebooks/PaveGuard_AI335L_Project.ipynb`.
 * `scripts/build_reports.py` generates draft Markdown + PDF from saved artefacts and a six-panel failure figure (`reports/experiments/selected_failure_cases.png`):
-  * `reports/submission/F2024AI046_CCP_AI335.pdf` = **10 pages** (limit 12, A4 11 pt; all required sections; 29 IEEE references incl. 26 strict 2024–2026 papers; 6 inspected failure cases; contribution table with Abbas + 3 placeholders);
-  * `reports/submission/F2024AI046_AI335L_Report.pdf` = **5 pages** (limit 8; all required sections; ethics/bias/limitations; contribution table with placeholders);
+  * `reports/submission/F2024AI046_CCP_AI335.pdf` = **10 pages** (limit 12, A4 11 pt; all required sections; 29 IEEE references incl. 26 scholarly literature entries with ≥21 conservative qualifying research papers; 6 inspected failure cases; 4-member contribution table with 3 unconfirmed rows);
+  * `reports/submission/F2024AI046_AI335L_Report.pdf` = **5 pages** (limit 8; all required sections; ethics/bias/limitations; 4-member contribution table with 3 unconfirmed rows);
   * `reports/submission/F2024AI046_CCP_AI335_slides.pdf` = **8 slides** (limit 8).
   * All PDFs carry DRAFT footer; source `.md` files in `reports/`.
-* Literature package finalised: `reports/research/literature-table.md/.xlsx/.docx`, `literature-matrix.csv/.md`, `verified-references.md` (26 verified 2024–2026 papers + F1 MobileNetV2, F2 EfficientNet, C1 CRDDC'2022 outside window; DOI/arXiv links; explicit theme evidence map; scope caution that detector papers do not validate classifier results).
+* Literature package finalised: `reports/research/literature-table.md/.xlsx/.docx`, `literature-matrix.csv/.md`, `verified-references.md` (26 scholarly literature entries incl. at least 21 conservative qualifying research papers + F1 MobileNetV2, F2 EfficientNet, C1 CRDDC'2022 outside window; DOI/arXiv links only, no paper PDFs bundled; explicit theme evidence map; scope caution that detector papers do not validate classifier results).
 * `scripts/export_literature_matrix.py` added to regenerate the structured matrix.
 
 ### 5. Documentation, tests and packaging
-* Top-level `README.md` rewritten with actual results, team table (4 rows incl. placeholders), setup/run commands, ethics/bias/limitations, deliverables and blockers.
+* Top-level `README.md` rewritten with actual results, team table (confirmed 4-member roster; 3 contribution rows unconfirmed), setup/run commands, ethics/bias/limitations, deliverables and blockers.
 * `app/README.md`, `models/README.md`, `notebooks/README.md` rewritten; `data/README.md` updated for final Czech held-out split and classification pipeline; `reports/compliance-matrix.md` rewritten; this status file and `reports/final-audit.md` updated.
 * `requirements.txt` pins updated to installed versions (Pillow 11.3.0, reportlab 4.4.10; gradio 5.49.1 etc.); `pip check` clean.
 * Tests: `python -m pytest tests/ -q` → **48 passed, 1 warning in 25.24s**; `python -m py_compile scripts/*.py src/paveguard/classification/*.py app/app.py` → OK.
-* ZIP prepared: `reports/submission/AI335L_F2024AI046_Project.zip` (provisional name) containing `GIT_LINK.txt` (honest placeholder: proposed URL, local final commit, NOT YET PUSHED), repository snapshot at local commit, report PDF, notebooks/code/README/model/sample/download script.
+* ZIP prepared: `reports/submission/AI335L_F2024AI046_Project.zip` (LeaderRegID F2024AI046, confirmed) containing `GIT_LINK.txt` (honest status: proposed URL, local final commit, NOT YET PUSHED), repository snapshot at local commit, report PDF, notebooks/code/README/model/sample/download script.
 * Local git history extended with meaningful commits by Abbas (existing 6 commits preserved; no history rewrite). No remote configured; nothing pushed or deployed.
+
+## Final correction & delivery audit (19 Dec 2026, pre-deadline)
+
+* **R1 reporting bug fixed (P0):** `scripts/build_reports.py` `comparison_row` combined truthy `"yes"/"no"` strings with `and`, so only the last operand was shown — MobileNetV2 and EfficientNetB0 had been rendered as `R1 yes` in `reports/ccp-report.md` and the CCP PDF despite failing R1 (macro-F1 0.622/0.624 < 0.65). Fixed with a boolean `all_mark()` conjunction; CCP report + PDF regenerated; all three candidates now read `R1 no`. `reports/experiments/comparison.md` (per-column) and the slides were already correct and were re-verified.
+* **Confirmed roster inserted everywhere:** Abbas F2024AI046 (Group Leader; sole developer/committer, GitHub `abbk1214`), Abdul Rafey F2024AI047, Hamza Rehan F2024AI019, Muhammad Ahmad F2024AI009 — report generators, notebook generator, slides, README, proposal (+ rebuilt 2-page PDF), compliance matrix, this file. Teammates have no GitHub accounts; their contribution rows are honestly marked `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]`.
+* **Course compliance gap documented (not faked):** the four-member genuine-commit requirement is unmet (all commits Abbas-authored); flagged in both reports, README, proposal and compliance matrix as requiring instructor clarification/exception.
+* **Literature wording corrected** to "26 scholarly literature entries, including at least 21 conservative qualifying research papers" in `literature-table.md`, `verified-references.md`, `literature-matrix.md` (regenerated), README, compliance matrix and this file; explicit statement added that no paper PDFs are bundled (DOI/stable links only).
+* **Hash-method wording corrected:** "dHash" → 16×16 average-hash (aHash) and "8×8 NCC" → 64×64 grayscale NCC in README, report generator and slides; now matches `paveguard.dataset_audit` (`perceptual_hash`, `normalised_cross_correlation`).
+* **Dataset/claim statements added:** China_MotorBike ≈10% of the corpus with no motorcycle-specific evaluation (model not proven motorcycle-specific); all-zero output ≠ clean/undamaged/safe; Gradio demo local-only. Verified: no Pakistan/GPS/severity/deployment/SSA claims anywhere; RDD2022 counts (47,420 / 38,385 / 9,035 / 55,007, six countries) and corpus/split counts match the committed manifest.
+* **Near-duplicate/leakage audit produced:** new `scripts/audit_near_duplicates.py` re-derives the evidence from the image corpus with the committed pipeline (same functions/thresholds) → `reports/research/near-duplicate-audit.{json,md}`: 19,718 images examined; 1 byte-identical duplicate dropped; 25,873 aHash candidate pairs; 25,213 NCC-verified (660 rejected); 386→380 multi-member clusters; **0 cross-partition near-duplicate pairs**; all 10 required evidence items recorded with thresholds, manifest SHA-256 and reproduction command. Honest limitations stated (reconstructed scene grouping; five of seven subsets).
+* **Verification re-run (19 Dec):** `pytest tests/ -q` → **48 passed, 1 warning (13.18 s)**; `py_compile` → OK; `pip check` → clean; PDFs → 10/5/8 pages, DRAFT on every page, roster present, no `R1 yes`, 0 replacement glyphs; notebooks rebuilt with `--execute` → 23 cells each, 34/33 outputs, **0 error outputs**; `models/model.keras` → 17,109,790 B, SHA-256 `f5b303…3fb93` matching metadata; literature exports regenerated (29 rows); `proposal.pdf` → 2 pages (limit 2).
+* **Not done here:** no push, no remote, no deploy, no history rewrite; ZIP rebuilt from the final commit after the correction commit (verification recorded in `reports/final-audit.md` §B).
 
 ## Not completed / blocked
 
-1. **Team details:** 3 teammate names, registration IDs, GitHub usernames; actual group LeaderRegID; instructor GitHub handle. Needed for first-page names/IDs, contribution rows, final filenames (`LeaderRegID_CCP_AI335.*`, `AI335L_LeaderRegID_Project.zip`) and team table.
+1. **Team details:** names/IDs confirmed (Abbas F2024AI046 Leader; Abdul Rafey F2024AI047; Hamza Rehan F2024AI019; Muhammad Ahmad F2024AI009); teammates have no GitHub accounts. Their contribution rows must be confirmed honestly by the team. Needed only if the instructor requires an instructor GitHub handle for access.
 2. **Remote repository:** authorization to create/push GitHub repository (`https://github.com/abbk1214/paveguard-road-damage-detection.git` proposed, not authorized/created); final `GIT_LINK.txt` URL + final commit ID and matching snapshot must be regenerated after push. Private repo requires adding instructor as collaborator (handle unknown).
-3. **Genuine teammate commits:** only Abbas-authored commits exist; teammates must commit under their own identities.
-4. **Student review/rewrite:** all reports, slides, notebook prose and README drafts must be checked and rewritten in the team's own words; every number verified; placeholders replaced. Do not submit AI-generated prose as-is.
+3. **Genuine teammate commits:** only Abbas-authored commits exist; the course requires genuine commits by all four members. This cannot be met honestly without real teammate accounts/activity — obtain instructor clarification or a documented exception; never fabricate commits.
+4. **Student review/rewrite:** all reports, slides, notebook prose and README drafts must be checked and rewritten in the team's own words; every number verified. Do not submit AI-generated prose as-is.
 5. **Optional:** Japan/Norway subsets, domain adaptation/fine-tuning, separate compliant detector work (not required for current classification scope).
 
 ## Evidence index
@@ -78,6 +90,7 @@ Core experiments, evaluation, selected-model export, demo, notebooks, reports/sl
 | --- | --- |
 | Frozen protocol | `reports/research/ccp-protocol.md` |
 | Split manifest / index | `reports/research/split-manifest.json`, `reports/experiments/classification-index.json` |
+| Near-duplicate / leakage audit | `scripts/audit_near_duplicates.py`, `reports/research/near-duplicate-audit.{json,md}` |
 | Run artefacts | `reports/experiments/runs/<run>/{run.json,metrics.json,history.csv,curves.png,failure_cases/}` |
 | Comparison | `reports/experiments/comparison.{md,json,png}` |
 | Selected model + card | `models/model.{keras}`, `models/model_metadata.json`, `models/model-card.md`, `models/thresholds.json` |

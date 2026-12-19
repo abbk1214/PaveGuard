@@ -4,7 +4,7 @@
 **Project:** PaveGuard — image-level multi-label classification of road damage in RDD2022 photographs using **TensorFlow/Keras Sequential**.
 **Status:** local student repository; **nothing has been pushed or deployed**. Report PDFs are **DRAFTs** that students must review, verify and rewrite before submission.
 
-> **Important scope statement.** PaveGuard's compliant implementation is an **image-level classifier**: it reports *which* of four supported RDD2022 damage classes appear in a photograph (D00 longitudinal crack, D10 transverse crack, D20 alligator crack, D40 pothole) and independent confidence scores. It does **not** draw bounding boxes, localise defects, measure severity or repair cost, or determine whether a road is safe. Earlier Week 1 YOLOv8n/PyTorch utilities (`src/paveguard/dataset_audit.py`, `splits.py`, `augmentation.py`) are preserved but are **not** the TensorFlow/Keras Sequential deliverable and are never presented as compliant.
+> **Important scope statement.** PaveGuard's compliant implementation is an **image-level classifier**: it reports *which* of four supported RDD2022 damage classes appear in a photograph (D00 longitudinal crack, D10 transverse crack, D20 alligator crack, D40 pothole) and independent confidence scores. An all-zero output means none of the four classes was flagged above its threshold — it does **not** mean the road is clean, undamaged or safe. The classifier does **not** draw bounding boxes, localise defects, measure severity or repair cost, or determine whether a road is safe. Earlier Week 1 YOLOv8n/PyTorch utilities (`src/paveguard/dataset_audit.py`, `splits.py`, `augmentation.py`) are preserved but are **not** the TensorFlow/Keras Sequential deliverable and are never presented as compliant.
 
 ---
 
@@ -12,16 +12,16 @@
 
 Manual inspection of road imagery is slow and expensive. A small, fast classifier can act as a first pass that flags which damage types occur in a street-level image so human inspection can be prioritised. PaveGuard builds and evaluates three Sequential candidates on the same leakage-aware split and tests cross-country generalisation on an entirely held-out country.
 
-**Team (exactly four members required).** Replace the placeholders with the real names, registration IDs and GitHub usernames; no teammate contributions are invented here.
+**Team (exactly four members).** Names and registration IDs confirmed; no teammate contributions or GitHub usernames are invented here.
 
 | # | Name | Registration ID | GitHub username | Contributions in this repository |
 | --- | --- | --- | --- | --- |
-| 1 | **Abbas** | **F2024AI046** | `[TO BE SUPPLIED]` | Literature verification; protocol; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; demo app; sample; draft reports/notebooks/README |
-| 2 | `[TEAMMATE 2 NAME]` | `[REG ID]` | `[GITHUB USERNAME]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| 3 | `[TEAMMATE 3 NAME]` | `[REG ID]` | `[GITHUB USERNAME]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| 4 | `[TEAMMATE 4 NAME]` | `[REG ID]` | `[GITHUB USERNAME]` | `[TO BE CONFIRMED — genuine contribution only]` |
+| 1 | **Abbas (Group Leader)** | **F2024AI046** | `abbk1214` | Literature verification; protocol; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; demo app; sample; draft reports/notebooks/README; sole author of all Git commits |
+| 2 | Abdul Rafey | F2024AI047 | none (no account) | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| 3 | Hamza Rehan | F2024AI019 | none (no account) | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| 4 | Muhammad Ahmad | F2024AI009 | none (no account) | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 
-**Group LeaderRegID for submission filenames:** provisionally `F2024AI046` (the ID supplied for Abbas). Confirm the actual leader registration ID before renaming final PDFs/notebook/slides/ZIP. See [Known blockers and deliverables](#10-known-blockers-and-deliverables).
+**Group LeaderRegID for submission filenames:** `F2024AI046` (confirmed). All PDFs/notebook/slides/ZIP already use this ID. See [Known blockers and deliverables](#10-known-blockers-and-deliverables).
 
 ---
 
@@ -53,14 +53,14 @@ Framework: TensorFlow `2.22.0` (CPU wheel), Keras `3.16.0`, Python 3.12. No Tens
 | Dataset | **RDD2022** — D. Arya et al., *Geoscience Data Journal* 11(4):846–862, 2024, DOI `10.1002/gdj3.260` |
 | Source / licence | Figshare DOI `10.6084/m9.figshare.21431547.v1`, **CC BY-SA 4.0** |
 | Full release | 47,420 images across seven sub-datasets / six countries; 38,385 annotated training images; official test annotations not public |
-| Used here | Five official subsets extracted: China_MotorBike 1,977; China_Drone 2,401; United_States 4,804; India 7,706; Czech 2,829 (held out) = **19,717 images** after removing one byte-identical duplicate. Japan and Norway were not downloaded. |
+| Used here | Five official subsets extracted: China_MotorBike 1,977 (~10% of the corpus); China_Drone 2,401; United_States 4,804; India 7,706; Czech 2,829 (held out) = **19,717 images** after removing one byte-identical duplicate. Japan and Norway were not downloaded. No motorcycle-specific evaluation was run; the model is not proven motorcycle-specific. |
 | Partitions | Train 11,820 · Validation 2,534 · In-country test 2,534 · Held-out Czech 2,829 (no Czech image used in training, threshold tuning or model selection) |
 | Targets | 4-bit multi-label vector from official Pascal VOC XML: D00, D10, D20, D40. Non-target legacy labels (D44, D50, Repair, D43, D11, D01, Block crack, D0w0) are ignored and recorded in the index audit. Images with no target box are kept as all-zero negatives. |
 | Preprocessing | RGB decode, resize to 128×128, float32 pixel range [0, 255]; model-specific normalisation embedded in each Sequential model. Training augmentation is brightness ±20/255 and contrast ×[0.85, 1.15] only (no flips, because flips swap longitudinal/transverse orientation labels). Validation/test/held-out images are unaugmented. |
 | Committed sample | Five CC BY-SA images + XMLs (one negative and one per class) under `data/samples/classification/` with `MANIFEST.json` and README |
 | Full download | `python data/download_rdd2022.py --download --extract --out data/raw` (13.26 GB, seven nested country ZIPs) |
 
-Leakage-aware split: perceptual-hash clustering of near-duplicates with 8×8 pixel normalised cross-correlation confirmation, SHA-256 duplicate scrubbing, negative-fraction matching within ±0.05 per subset, held-out country entirely separate. Details: `reports/research/split-manifest.json`, `reports/experiments/classification-index.json`, `reports/research/ccp-protocol.md`.
+Leakage-aware split: 16×16 average-hash (aHash) perceptual clustering of near-duplicates with 64×64 grayscale normalised cross-correlation confirmation, SHA-256 duplicate scrubbing, negative-fraction matching within ±0.05 per subset, held-out country entirely separate. Details: `reports/research/split-manifest.json`, `reports/research/near-duplicate-audit.md`, `reports/experiments/classification-index.json`, `reports/research/ccp-protocol.md`.
 
 ---
 
@@ -162,7 +162,7 @@ The executed notebooks load the committed index and saved run artefacts; trainin
 
 ## 7. Research evidence
 
-* `reports/research/literature-table.md` / `.xlsx` / `.docx`: **26 verified 2024–2026 research papers** plus foundational MobileNetV2 (2018), EfficientNet (2019) and companion CRDDC'2022 (2022) references kept outside the strict count. Each row records problem, dataset, country, capture, architecture, preprocessing, split, metrics, reported result, limitations and relevance; fields that were not independently confirmed are marked.
+* `reports/research/literature-table.md` / `.xlsx` / `.docx`: **26 scholarly literature entries, including at least 21 conservative qualifying research papers** (rows 1, 19, 20, 25, 26 are a dataset article, book chapters, a review and a perspective/editorial), plus foundational MobileNetV2 (2018), EfficientNet (2019) and companion CRDDC'2022 (2022) references kept outside the window. Each row records problem, dataset, country, capture, architecture, preprocessing, split, metrics, reported result, limitations and relevance; fields that were not independently confirmed are marked. No paper PDFs are attached — DOI/stable links only.
 * `reports/research/literature-matrix.csv` / `.md`, `reports/research/verified-references.md`: structured matrix, IEEE-formatted references (DOI/arXiv links) and an explicit evidence map for motorcycle-mounted cameras, MobileNetV2, EfficientNetB0, lightweight inference, cross-country generalisation and crowdsourced road inspection. **Detection papers are used only for problem motivation, architecture evidence and expected failure modes; they do not validate our classifier metrics.**
 * `reports/research/research-gap.md`: gap statement and objectives.
 
@@ -198,9 +198,9 @@ The executed notebooks load the committed index and saved run artefacts; trainin
 
 Before portal submission the following **must** be resolved by the team (not fabricated here):
 
-1. **Team details:** names, registration IDs and GitHub usernames for the three teammates; confirm the actual group LeaderRegID used in final filenames; instructor GitHub handle.
+1. **Team details:** names and registration IDs are confirmed (Abbas F2024AI046 Leader; Abdul Rafey F2024AI047; Hamza Rehan F2024AI019; Muhammad Ahmad F2024AI009). The teammates have no GitHub accounts and no verified contributions in this repository; their contribution rows must be confirmed honestly by the team.
 2. **Remote repository:** no remote is configured and no GitHub repository has been created or pushed. The proposed remote `https://github.com/abbk1214/paveguard-road-damage-detection.git` awaits explicit authorization. `GIT_LINK.txt` cannot be finalised until the repository exists and the final commit is pushed.
-3. **Genuine teammate commits:** all commits currently present are by Abbas; each teammate must make their own real commits from their own GitHub identity.
-4. **Student authorship:** replace `[MEMBER x]` and `[REG ID]` placeholders in reports, slides, notebook and README; verify every number; write final prose in the team's own words. Generated PDFs are **DRAFTs** and must not be submitted verbatim as AI-generated prose.
-5. **Final naming/package:** rename files from provisional `F2024AI046` to the confirmed LeaderRegID, rebuild the ZIP at the final pushed commit and verify the snapshot matches the final commit.
+3. **Genuine teammate commits:** all commits currently present are by Abbas; the course brief requires genuine commits from all four members. This cannot be satisfied honestly right now — do not fabricate commits; obtain instructor clarification or a documented exception.
+4. **Student authorship:** verify every number and write the final prose in the team's own words. Generated PDFs are **DRAFTs** and must not be submitted verbatim as AI-generated prose.
+5. **Final naming/package:** LeaderRegID `F2024AI046` is confirmed and used in all filenames; rebuild the ZIP at the final pushed commit and verify the snapshot matches the final commit once a real push is authorized.
 6. **Optional extensions:** download Japan/Norway subsets, fine-tune/adapt for Czech domain shift, and keep any future detection work separate from this Sequential classifier.

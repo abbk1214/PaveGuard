@@ -2,7 +2,7 @@
 
 Generated from the verified table in `literature-table.md`; do not edit by hand. Fields not independently confirmed in the source verification are explicitly marked.
 
-**Verified 2024–2026 papers:** 26 rows (plus 3 foundational/companion citations outside the window, not counted toward the minimum).
+**2024–2026 scholarly literature entries:** 26 rows (26 scholarly literature entries in total across the table, including at least 21 conservative qualifying research papers; the remainder are a dataset article, book chapters, a review and a perspective/editorial), plus 3 foundational/companion citations outside the window.
 
 | Ref | Year | Citation | Problem | Dataset | Country/region | Capture | Architecture/method | Preprocessing/augmentation | Split | Metrics | Best reported result | Limitations | Relevance to PaveGuard | DOI/source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

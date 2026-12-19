@@ -1,8 +1,8 @@
 # PaveGuard — verified IEEE references
 
-Strict 2024–2026 research papers: 26 verified rows. Foundational method and companion papers (outside window) are listed separately and are not counted.
+2024–2026 scholarly literature entries: 26 verified rows — 26 scholarly literature entries in total across the table, including at least 21 conservative qualifying research papers (the remainder are a dataset article, book chapters, a review and a perspective/editorial). Foundational method and companion papers (outside window) are listed separately and are not counted.
 
-## 2024–2026 research papers
+## 2024–2026 scholarly literature entries
 
 [1] D. Arya, H. Maeda, S. K. Ghosh, D. Toshniwal, and Y. Sekimoto, "RDD2022: A multi-national image dataset for automatic road damage detection," Geoscience Data Journal, vol. 11, no. 4, pp. 846–862, 2024. doi: https://doi.org/10.1002/gdj3.260.
 
@@ -73,6 +73,6 @@ Every statement below points to a verified record above; where a paper does not 
 - **EfficientNetB0:** architecture/scaling evidence is from Tan and Le [F2] (outside window). Omoniyi et al. [16] explicitly include pre-trained EfficientNet-B0 among models evaluated for crack detection, but that study is binary crack classification on concrete imagery, not multi-label RDD2022 classification.
 - **Lightweight inference:** [3] reports 2.3 M parameters and 111.9 FPS for an improved YOLOv8n; [13] reports a 2.2 M-parameter lightweight crack detector; [15] reports parameter/FLOP reductions with minimal mAP change. These support the importance of the efficiency constraint R4, not our measured latency.
 - **Cross-country generalisation:** [1] defines the six-country benchmark; [17] reports cross-domain degradation/failure in a South Africa–India transfer study; [21] quantifies multi-country domain shift in federated detector experiments; [22] reports a public-to-UAV domain gap; [25] reviews cross-country collaborations. These motivate our held-out Czech evaluation and predict the drop we observe.
-- **Crowdsourced road inspection:** the CRDDC'2022 challenge paper [C1] and the RDD2022 dataset paper [1] describe the crowdsensing-based multi-country benchmark. This is provenance/context; it is not counted toward the 2024–2026 research-paper minimum.
+- **Crowdsourced road inspection:** the CRDDC'2022 challenge paper [C1] and the RDD2022 dataset paper [1] describe the crowdsensing-based multi-country benchmark. This is provenance/context; it is not counted toward the conservative qualifying-research-paper count.
 
 **Comparison scope note:** none of the detector studies [2]–[24] validates our TensorFlow/Keras Sequential classifier results; they are used only for problem motivation, architecture evidence, methodological obligations and published-result context, with metric differences made explicit in the reports.

@@ -19,6 +19,13 @@
   be read, the cell says *"not independently confirmed"* rather than guessing.
 * **Window.** Rows are 2024–2026 unless a row is explicitly labelled
   **[companion citation — outside window]**.
+* **Count (conservative).** The table holds **26 scholarly literature entries,
+  including at least 21 conservative qualifying research papers**. Rows 1
+  (dataset/data article), 19 and 20 (book chapters), 25 (review article) and
+  26 (perspective/editorial) are counted as entries but not as strict
+  research papers. No original paper PDFs are bundled with this repository —
+  every row links its DOI or stable publisher/open-access URL instead, so no
+  paywalled full text is redistributed.
 
 ---
 

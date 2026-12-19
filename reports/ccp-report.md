@@ -1,8 +1,8 @@
 # PaveGuard: A Requirements-Driven Comparison of TensorFlow/Keras Sequential Classifiers for Multi-Label Road-Damage Classification on RDD2022
 
-**Course:** AI335 Complex Computing Problem (CCP) | **Group (4 members required):** Abbas (F2024AI046); `[MEMBER 2 NAME / REG ID]`; `[MEMBER 3 NAME / REG ID]`; `[MEMBER 4 NAME / REG ID]`
+**Course:** AI335 Complex Computing Problem (CCP) | **Group (4 members):** Abbas (F2024AI046, Group Leader); Abdul Rafey (F2024AI047); Hamza Rehan (F2024AI019); Muhammad Ahmad (F2024AI009) | **LeaderRegID:** F2024AI046
 
-> **DRAFT — student review and rewrite required before submission.** This document was assembled from committed experiment artefacts; all numbers must be checked against `reports/experiments/` and the prose rewritten in the team's own words. Team member details, the actual group LeaderRegID and contribution rows are placeholders until supplied.
+> **DRAFT — student review and rewrite required before submission.** This document was assembled from committed experiment artefacts; all numbers must be checked against `reports/experiments/` and the prose rewritten in the team's own words. Team member names and registration IDs are confirmed; the contribution rows below reflect only verified repository evidence (Abbas is the sole developer and committer) and must be reviewed and confirmed by the team.
 
 ## Abstract
 
@@ -36,7 +36,7 @@ Given a road image, predict a four-element binary vector indicating the presence
 
 ### 3.2 Dataset, labels and provenance
 
-RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figshare.21431547.v1, licence CC BY-SA 4.0) [1]. Because the full 13.26 GB archive was impractical to fetch, five official country/device archives were extracted: China_MotorBike, China_Drone, United_States, India and Czech Republic. Japan and Norway were not downloaded. Table 1 summarises the resulting corpus; the full released corpus has 47,420 images and 38,385 annotated training images [1].
+RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figshare.21431547.v1, licence CC BY-SA 4.0) [1]. Because the full 13.26 GB archive was impractical to fetch, five official country/device archives were extracted: China_MotorBike, China_Drone, United_States, India and Czech Republic. Japan and Norway were not downloaded. China_MotorBike accounts for 10% of the downloaded corpus, and no motorcycle-specific evaluation was run — the model is not proven motorcycle-specific; subset results are reported only where the split statistics allow it. Table 1 summarises the resulting corpus; the full released corpus has 47,420 images and 38,385 annotated training images [1].
 
 | Subset | Role | Images after dedup |
 | --- | --- | ---: |
@@ -107,8 +107,8 @@ Table 4 reports the three primary-seed runs. All three satisfy R4 comfortably: t
 | Candidate (primary seed 20241208) | Epochs | Train min | Params | Size MB | CPU ms | Test macro-F1 | Min class F1 | Min recall | Held-out macro-F1 | Drop pp | R1/R2/R3/R4 pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Custom CNN (from scratch) | 16 | 42.0 | 106,916 | 1.30 | 4.0 | 0.559 | 0.402 | 0.453 | 0.058 | 50.1 | R4 yes; R1 no; R2 no; R3 no |
-| MobileNetV2 (frozen ImageNet base) | 17 | 21.4 | 2,263,108 | 9.24 | 15.0 | 0.622 | 0.531 | 0.610 | 0.140 | 48.2 | R4 yes; R1 yes; R2 yes; R3 no |
-| EfficientNetB0 (frozen ImageNet base) | 20 | 44.0 | 4,054,695 | 16.32 | 21.6 | 0.624 | 0.521 | 0.540 | 0.185 | 43.9 | R4 yes; R1 yes; R2 yes; R3 no |
+| MobileNetV2 (frozen ImageNet base) | 17 | 21.4 | 2,263,108 | 9.24 | 15.0 | 0.622 | 0.531 | 0.610 | 0.140 | 48.2 | R4 yes; R1 no; R2 yes; R3 no |
+| EfficientNetB0 (frozen ImageNet base) | 20 | 44.0 | 4,054,695 | 16.32 | 21.6 | 0.624 | 0.521 | 0.540 | 0.185 | 43.9 | R4 yes; R1 no; R2 yes; R3 no |
 
 Because no candidate meets R1/R2 jointly and none meets R3, the fallback rule selects **EfficientNetB0 (frozen ImageNet base)** (`efficientnet_b0_seed20241208`, seed 20241208) as the best R4-compliant candidate by held-out macro-F1, with the shortfalls recorded explicitly. The selection is therefore a procedural best-of-an-inadequate-set outcome, not evidence that the model is deployable.
 
@@ -249,7 +249,9 @@ This CCP compared three TensorFlow/Keras Sequential classifiers for multi-label 
 
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
-| Abbas (Group member) | F2024AI046 | Literature verification and matrix; protocol and requirements; dataset extraction, leakage-aware split and index; TensorFlow/Keras implementation; training, evaluation and error analysis; demo app; draft report/slides assembly |
-| `[TEAMMATE 2 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 3 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 4 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
+| Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification and matrix; protocol and requirements; dataset extraction, leakage-aware split and index; TensorFlow/Keras implementation; training, evaluation and error analysis; demo app; draft report/slides assembly (verified: sole author of all Git commits) |
+| Abdul Rafey (Group member) | F2024AI047 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+
+> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.

@@ -254,12 +254,18 @@ def build_ccp_markdown(
         req = run["requirements"]
         checks = req["checks"]
         mark = lambda key: "yes" if checks[key] else "no"
+
+        def all_mark(*keys: str) -> str:
+            # NOTE: "yes"/"no" are both truthy strings, so `a and b` would
+            # return only the last operand; combine the booleans instead.
+            return "yes" if all(checks[key] for key in keys) else "no"
+
         return (
             f"| {ARCH_DISPLAY[run['architecture']]} | {run['epochs_completed']} | "
             f"{run['training_seconds'] / 60:.1f} | {run['params']:,} | {run['model_mb']:.2f} | "
             f"{req['latency_ms']:.1f} | {req['macro_f1']:.3f} | {req['min_class_f1']:.3f} | "
             f"{req['min_recall']:.3f} | {req['heldout_macro_f1']:.3f} | "
-            f"{pct(req['heldout_minus_incountry'])} | R4 {mark('R4_model_mb') and mark('R4_params') and mark('R4_latency_ms')}; R1 {mark('R1_macro_f1') and mark('R1_min_class_f1')}; R2 {mark('R2_min_recall')}; R3 {mark('R3_heldout_macro_f1') and mark('R3_max_drop')} |"
+            f"{pct(req['heldout_minus_incountry'])} | R4 {all_mark('R4_model_mb', 'R4_params', 'R4_latency_ms')}; R1 {all_mark('R1_macro_f1', 'R1_min_class_f1')}; R2 {mark('R2_min_recall')}; R3 {all_mark('R3_heldout_macro_f1', 'R3_max_drop')} |"
         )
 
     comparison_table = "\n".join(
@@ -347,9 +353,9 @@ def build_ccp_markdown(
     markdown = f"""
 # PaveGuard: A Requirements-Driven Comparison of TensorFlow/Keras Sequential Classifiers for Multi-Label Road-Damage Classification on RDD2022
 
-**Course:** AI335 Complex Computing Problem (CCP) | **Group (4 members required):** Abbas (F2024AI046); `[MEMBER 2 NAME / REG ID]`; `[MEMBER 3 NAME / REG ID]`; `[MEMBER 4 NAME / REG ID]`
+**Course:** AI335 Complex Computing Problem (CCP) | **Group (4 members):** Abbas (F2024AI046, Group Leader); Abdul Rafey (F2024AI047); Hamza Rehan (F2024AI019); Muhammad Ahmad (F2024AI009) | **LeaderRegID:** F2024AI046
 
-> **DRAFT — student review and rewrite required before submission.** This document was assembled from committed experiment artefacts; all numbers must be checked against `reports/experiments/` and the prose rewritten in the team's own words. Team member details, the actual group LeaderRegID and contribution rows are placeholders until supplied.
+> **DRAFT — student review and rewrite required before submission.** This document was assembled from committed experiment artefacts; all numbers must be checked against `reports/experiments/` and the prose rewritten in the team's own words. Team member names and registration IDs are confirmed; the contribution rows below reflect only verified repository evidence (Abbas is the sole developer and committer) and must be reviewed and confirmed by the team.
 
 ## Abstract
 
@@ -383,7 +389,7 @@ Given a road image, predict a four-element binary vector indicating the presence
 
 ### 3.2 Dataset, labels and provenance
 
-RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figshare.21431547.v1, licence CC BY-SA 4.0) [1]. Because the full 13.26 GB archive was impractical to fetch, five official country/device archives were extracted: China_MotorBike, China_Drone, United_States, India and Czech Republic. Japan and Norway were not downloaded. Table 1 summarises the resulting corpus; the full released corpus has 47,420 images and 38,385 annotated training images [1].
+RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figshare.21431547.v1, licence CC BY-SA 4.0) [1]. Because the full 13.26 GB archive was impractical to fetch, five official country/device archives were extracted: China_MotorBike, China_Drone, United_States, India and Czech Republic. Japan and Norway were not downloaded. China_MotorBike accounts for {subsets['China_MotorBike'] / sum(subsets.values()):.0%} of the downloaded corpus, and no motorcycle-specific evaluation was run — the model is not proven motorcycle-specific; subset results are reported only where the split statistics allow it. Table 1 summarises the resulting corpus; the full released corpus has 47,420 images and 38,385 annotated training images [1].
 
 | Subset | Role | Images after dedup |
 | --- | --- | ---: |
@@ -505,10 +511,12 @@ This CCP compared three TensorFlow/Keras Sequential classifiers for multi-label 
 
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
-| Abbas (Group member) | F2024AI046 | Literature verification and matrix; protocol and requirements; dataset extraction, leakage-aware split and index; TensorFlow/Keras implementation; training, evaluation and error analysis; demo app; draft report/slides assembly |
-| `[TEAMMATE 2 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 3 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 4 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
+| Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification and matrix; protocol and requirements; dataset extraction, leakage-aware split and index; TensorFlow/Keras implementation; training, evaluation and error analysis; demo app; draft report/slides assembly (verified: sole author of all Git commits) |
+| Abdul Rafey (Group member) | F2024AI047 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+
+> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.
 """
     return markdown.strip() + "\n"
 
@@ -594,9 +602,9 @@ def build_ai335l_markdown(
     markdown = f"""
 # PaveGuard: TensorFlow/Keras Sequential Road-Damage Classification on RDD2022
 
-**Course:** AI335L Semester Project | **Team (4 members required):** Abbas (F2024AI046); `[MEMBER 2 NAME / REG ID]`; `[MEMBER 3 NAME / REG ID]`; `[MEMBER 4 NAME / REG ID]`
+**Course:** AI335L Semester Project | **Team (4 members):** Abbas (F2024AI046, Group Leader); Abdul Rafey (F2024AI047); Hamza Rehan (F2024AI019); Muhammad Ahmad (F2024AI009) | **LeaderRegID:** F2024AI046
 
-> **DRAFT — student review and rewrite required before submission.** All numbers were generated from saved run artefacts in `reports/experiments/`; verify them and rewrite the prose in the team's own words. Member names, registration IDs, GitHub usernames and contribution rows are placeholders until supplied.
+> **DRAFT — student review and rewrite required before submission.** All numbers were generated from saved run artefacts in `reports/experiments/`; verify them and rewrite the prose in the team's own words. Member names and registration IDs are confirmed; no GitHub usernames exist for members other than Abbas (`abbk1214`), and the contribution rows reflect only verified repository evidence and must be reviewed by the team.
 
 ## Abstract
 
@@ -608,7 +616,7 @@ Road cracks and potholes are widespread infrastructure defects whose manual insp
 
 ## 2. Dataset and Preprocessing
 
-RDD2022 (Figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY-SA 4.0) is a multi-country road-damage benchmark [1]. Five official subsets were extracted (China_MotorBike {subsets['China_MotorBike']:,}; China_Drone {subsets['China_Drone']:,}; United_States {subsets['United_States']:,}; India {subsets['India']:,}; Czech {subsets['Czech']:,} held out), giving **{sum(subsets.values()):,} images** after removing one byte-identical duplicate. Labels come from official XML boxes; images with no target box are kept as negatives. The leakage-aware split groups near-duplicates (perceptual hash plus 8x8 normalised cross-correlation confirmation), matches negative fractions within subsets and keeps Czech entirely out of train/validation/test.
+RDD2022 (Figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY-SA 4.0) is a multi-country road-damage benchmark [1]. Five official subsets were extracted (China_MotorBike {subsets['China_MotorBike']:,}; China_Drone {subsets['China_Drone']:,}; United_States {subsets['United_States']:,}; India {subsets['India']:,}; Czech {subsets['Czech']:,} held out), giving **{sum(subsets.values()):,} images** after removing one byte-identical duplicate. China_MotorBike is about {subsets['China_MotorBike'] / sum(subsets.values()):.0%} of this corpus; no motorcycle-specific evaluation was performed, so the model is not proven motorcycle-specific. Labels come from official XML boxes; images with no target box are kept as negatives. The leakage-aware split groups near-duplicates (16x16 average-hash perceptual clustering confirmed by 64x64 grayscale normalised cross-correlation), matches negative fractions within subsets and keeps Czech entirely out of train/validation/test.
 
 | Partition | Images | Negatives | D00 pos. | D10 pos. | D20 pos. | D40 pos. |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -633,7 +641,7 @@ Images are decoded as RGB, resized to 128x128 and passed as float32 pixels; each
 
 **Evaluation.** Per-class thresholds are tuned on validation F1 (grid 0.05-0.95) and frozen before test evaluation. Metrics include per-class precision, recall, F1, support and TP/FP/FN; macro/micro F1, exact-match and Hamming loss; AUROC/average precision where defined; parameters, model size, training time and CPU latency; learning curves; and at least five failure cases.
 
-**Unseen-input demonstration.** `app/app.py` is a Gradio interface that loads the exported selected model (`models/model.keras`, 16.32 MB, metadata/SHA-256 in `models/model_metadata.json`) and lets a user upload a road image, click **Analyze Road**, and see supported classes above thresholds, probabilities, inference time and scope/limitations. Invalid or non-image inputs return a clear error. The notebook also runs single-image inference on the committed sample. The report and demo use validation-tuned thresholds.
+**Unseen-input demonstration.** `app/app.py` is a Gradio interface that loads the exported selected model (`models/model.keras`, 16.32 MB, metadata/SHA-256 in `models/model_metadata.json`) and lets a user upload a road image, click **Analyze Road**, and see supported classes above thresholds, probabilities, inference time and scope/limitations. The server runs locally only (no backend upload, storage or transmission). An all-zero output means none of the four supported classes was flagged above its threshold — it does **not** mean the road is clean, undamaged or safe. Invalid or non-image inputs return a clear error. The notebook also runs single-image inference on the committed sample. The report and demo use validation-tuned thresholds.
 
 ## 4. Results and Analysis
 
@@ -679,10 +687,12 @@ PaveGuard delivered a complete TensorFlow/Keras Sequential workflow for multi-la
 
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
-| Abbas (Group member) | F2024AI046 | Literature verification; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; Gradio demo; data sample; draft report/README/ZIP assembly |
-| `[TEAMMATE 2 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 3 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
-| `[TEAMMATE 4 NAME]` | `[REG ID]` | `[TO BE CONFIRMED — genuine contribution only]` |
+| Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; Gradio demo; data sample; draft report/README/ZIP assembly (verified: sole author of all Git commits) |
+| Abdul Rafey (Group member) | F2024AI047 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+| Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
+
+> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.
 """
     return markdown.strip() + "\n"
 
@@ -716,9 +726,9 @@ def build_slides(comparison: dict[str, Any], data: dict[str, Any]) -> list[dict[
                 "Problem: which RDD2022 damage classes appear in a road image?",
                 "Framework: tf.keras.Sequential (existing YOLO/PyTorch not used)",
                 "Scope: image-level multi-label, no boxes/severity/cost",
-                "Team (4): Abbas (F2024AI046); [Member 2 ID]; [Member 3 ID]; [Member 4 ID]",
+                "Team (4): Abbas F2024AI046 (Leader), Abdul Rafey F2024AI047, Hamza Rehan F2024AI019, Muhammad Ahmad F2024AI009",
             ],
-            "note": "DRAFT slides - student review and rewrite required. Replace member placeholders before submission.",
+            "note": "DRAFT slides - student review and rewrite required. Team roster confirmed; contribution rows must be confirmed by the team.",
         },
         {
             "title": "Problem, Requirements and Conflicts",
@@ -741,7 +751,7 @@ def build_slides(comparison: dict[str, Any], data: dict[str, Any]) -> list[dict[
                 "Labels from Pascal VOC XML (D00, D10, D20, D40)",
                 "No target box: kept as all-zero negative",
                 f"Split: {parts['train']['images']:,} train / {parts['val']['images']:,} val / {parts['test']['images']:,} test / {parts['held_out']['images']:,} Czech",
-                "dHash + NCC clustering; SHA-256 duplicate removed; negatives matched",
+                "16x16 average-hash clustering + 64x64 NCC confirmation; SHA-256 duplicate removed; negatives matched",
             ],
             "image": str(REPO_ROOT / "data/samples/classification/03_D00_China_Drone_000007.jpg"),
             "note": "RDD2022: CC BY-SA 4.0, DOI 10.6084/m9.figshare.21431547.v1 [1].",
@@ -809,7 +819,7 @@ def build_slides(comparison: dict[str, Any], data: dict[str, Any]) -> list[dict[
                 "Limits: 5 of 7 subsets, one held-out country, weak box-derived labels, frozen bases",
                 "No localisation, severity, cost or safety claims; CC BY-SA 4.0 applies",
                 "Next: fine-tuning/domain adaptation, broader countries, separate detection work",
-                "Team: replace placeholders and confirm genuine contributions before submission",
+                "Team: confirm genuine contributions together; sole-committer gap flagged for instructor",
             ],
             "note": "DRAFT - all numbers from saved artefacts; student review and rewrite required.",
         },

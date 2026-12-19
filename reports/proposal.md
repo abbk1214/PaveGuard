@@ -2,9 +2,8 @@
 
 ## 2. Team
 
-- **Abbas** — Registration ID **F2024AI046** — GitHub: `[TO BE CONFIRMED]`
-- `[TEAMMATE NAME — TO BE SUPPLIED]` — Roll no. `[TO BE SUPPLIED]` — GitHub: `[TO BE SUPPLIED]`
-- `[TEAMMATE NAME — TO BE SUPPLIED]` — Roll no. `[TO BE SUPPLIED]` — GitHub: `[TO BE SUPPLIED]`
+- **Abbas** — **F2024AI046** (Leader; sole developer/committer) — GitHub `abbk1214`
+- **Abdul Rafey** — **F2024AI047** · **Hamza Rehan** — **F2024AI019** · **Muhammad Ahmad** — **F2024AI009** — no GitHub accounts; contributions unverified in repo history (see `reports/final-audit.md`).
 
 ## 3. Problem statement
 

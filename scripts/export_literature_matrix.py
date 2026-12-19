@@ -260,7 +260,7 @@ EXTRA_ROWS = [
         best_reported_result="Paper reports ImageNet accuracy/parameter/latency improvements over MobileNet; exact figures not re-entered here",
         limitations="Foundational paper; domain is generic ImageNet, not road damage",
         relevance_to_paveguard="Primary architecture citation for the MobileNetV2 candidate (frozen ImageNet base + Sequential head)",
-        verification_status="Stable publisher DOI cited; outside strict 2024-2026 count",
+        verification_status="Stable publisher DOI cited; outside the 2024–2026 count",
     ),
     dict(
         ref_id="C1",
@@ -284,7 +284,7 @@ EXTRA_ROWS = [
         best_reported_result="Describes challenge protocol and cross-country setup; not counted as a PaveGuard comparator",
         limitations="Challenge overview, not a peer-reviewed comparison of classifiers; outside 2024-2026 window",
         relevance_to_paveguard="Companion citation for crowdsensing-based road inspection and origin of RDD2022 (not counted toward 2024-2026 minimum)",
-        verification_status="Stable IEEE DOI cited; outside strict 2024-2026 count",
+        verification_status="Stable IEEE DOI cited; outside the 2024–2026 count",
     ),
     dict(
         ref_id="F2",
@@ -307,7 +307,7 @@ EXTRA_ROWS = [
         best_reported_result="Paper reports EfficientNet scaling results; exact figures not re-entered here",
         limitations="Foundational paper; domain is generic ImageNet, not road damage",
         relevance_to_paveguard="Primary architecture citation for the EfficientNetB0 candidate (frozen ImageNet base + Sequential head)",
-        verification_status="arXiv 1905.11946 stable; outside strict 2024-2026 count",
+        verification_status="arXiv 1905.11946 stable; outside the 2024–2026 count",
     ),
 ]
 
@@ -382,9 +382,13 @@ def main() -> int:
         "edit by hand. Fields not independently confirmed in the source "
         "verification are explicitly marked.",
         "",
-        f"**Verified 2024–2026 papers:** {strict_count} rows "
-        f"(plus {len(rows) - strict_count} foundational/companion citations "
-        "outside the window, not counted toward the minimum).",
+        f"**2024–2026 scholarly literature entries:** {strict_count} rows "
+        "(26 scholarly literature entries in total across the table, "
+        "including at least 21 conservative qualifying research papers; the "
+        "remainder are a dataset article, book chapters, a review and a "
+        "perspective/editorial), plus "
+        f"{len(rows) - strict_count} foundational/companion citations "
+        "outside the window.",
         "",
         "| Ref | Year | Citation | Problem | Dataset | Country/region | Capture | Architecture/method | Preprocessing/augmentation | Split | Metrics | Best reported result | Limitations | Relevance to PaveGuard | DOI/source |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -414,11 +418,15 @@ def main() -> int:
     ref_lines = [
         "# PaveGuard — verified IEEE references",
         "",
-        "Strict 2024–2026 research papers: "
-        f"{strict_count} verified rows. Foundational method and companion "
-        "papers (outside window) are listed separately and are not counted.",
+        "2024–2026 scholarly literature entries: "
+        f"{strict_count} verified rows — 26 scholarly literature entries in "
+        "total across the table, including at least 21 conservative qualifying "
+        "research papers (the remainder are a dataset article, book chapters, "
+        "a review and a perspective/editorial). Foundational method and "
+        "companion papers (outside window) are listed separately and are not "
+        "counted.",
         "",
-        "## 2024–2026 research papers",
+        "## 2024–2026 scholarly literature entries",
         "",
     ]
     outside_ids = {"F1", "F2", "C1"}
@@ -470,7 +478,7 @@ def main() -> int:
         "- **Crowdsourced road inspection:** the CRDDC'2022 challenge paper [C1] "
         "and the RDD2022 dataset paper [1] describe the crowdsensing-based "
         "multi-country benchmark. This is provenance/context; it is not counted "
-        "toward the 2024–2026 research-paper minimum.",
+        "toward the conservative qualifying-research-paper count.",
         "",
         "**Comparison scope note:** none of the detector studies [2]–[24] "
         "validates our TensorFlow/Keras Sequential classifier results; they are "

@@ -45,7 +45,7 @@ def build(audience: str, selected_run: dict | None = None) -> nbf.NotebookNode:
 
 **Status:** executed artefact with recorded results — prose/analysis cells must be reviewed and finalised by the team before submission.  
 **Task:** image-level multi-label classification of RDD2022 road images (D00, D10, D20, D40) using **tf.keras.Sequential**. The model reports which supported classes are present in a photo; it does **not** localise damage boxes.  
-**Team (4 members required):** Abbas (F2024AI046) · `[TEAMMATE 2 NAME / ID — TO BE SUPPLIED]` · `[TEAMMATE 3 NAME / ID — TO BE SUPPLIED]` · `[TEAMMATE 4 NAME / ID — TO BE SUPPLIED]`.
+**Team (4 members):** Abbas (F2024AI046, Group Leader; sole developer and committer) · Abdul Rafey (F2024AI047) · Hamza Rehan (F2024AI019) · Muhammad Ahmad (F2024AI009). **LeaderRegID:** F2024AI046. All repository commits are authored by Abbas alone; teammate contributions are unverified in repository history and must be confirmed by the team (course four-commit requirement is an open compliance gap).
 
 This notebook uses the committed split index and saved runs. Training is guarded by `TRAIN = False`; set `TRAIN = True` to retrain every candidate (requires the extracted RDD2022 corpus). All reported numbers come from saved artefacts, not typed-in values.
 """
