@@ -65,7 +65,9 @@ def build(out_path: Path) -> tuple[str, int]:
             "local commit with `git archive HEAD`.\n\n"
             "Before portal submission:\n"
             "  1. Create the repository at the URL above (or confirm the real URL).\n"
-            "  2. Push this commit (or a later final commit) and obtain teammate commits.\n"
+            "  2. Push this commit (or a later final commit). The team reports the\n"
+            "     instructor approved one member making the commits (user-reported;\n"
+            "     no written evidence held), so teammate commits are not required.\n"
             "  3. Regenerate this ZIP with `python scripts/build_submission_zip.py` so\n"
             "     this file records the real URL and final pushed commit ID.\n"
         )
