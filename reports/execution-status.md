@@ -1,6 +1,6 @@
 # PaveGuard execution status
 
-**Last updated:** 17 Dec 2026 (post-training, reports/notebooks/app/docs assembled)
+**Last updated:** 19 Dec 2026 (final academic authoring & presentation sprint complete)
 **Deadline:** 21 Dec 2026, 11:59 PM
 **Rule:** planned work is never marked complete; every claim below links to a committed/prepared file or observed command output.
 
@@ -50,7 +50,7 @@ Core experiments, evaluation, selected-model export, demo, notebooks, reports/sl
   * `notebooks/PaveGuard_AI335L_Project.ipynb`.
 * `scripts/build_reports.py` generates draft Markdown + PDF from saved artefacts and a six-panel failure figure (`reports/experiments/selected_failure_cases.png`):
   * `reports/submission/F2024AI046_CCP_AI335.pdf` = **10 pages** (limit 12, A4 11 pt; all required sections; 29 IEEE references incl. 26 scholarly literature entries with ≥21 conservative qualifying research papers; 6 inspected failure cases; 4-member contribution table with 3 unconfirmed rows);
-  * `reports/submission/F2024AI046_AI335L_Report.pdf` = **5 pages** (limit 8; all required sections; ethics/bias/limitations; 4-member contribution table with 3 unconfirmed rows);
+  * `reports/submission/F2024AI046_AI335L_Report.pdf` = **5 pages** at that time (limit 8; all required sections; ethics/bias/limitations; 4-member contribution table with 3 unconfirmed rows) — **6 pages** after the 19 Dec presentation sprint added numbered table captions (see below);
   * `reports/submission/F2024AI046_CCP_AI335_slides.pdf` = **8 slides** (limit 8).
   * All PDFs carry DRAFT footer; source `.md` files in `reports/`.
 * Literature package finalised: `reports/research/literature-table.md/.xlsx/.docx`, `literature-matrix.csv/.md`, `verified-references.md` (26 scholarly literature entries incl. at least 21 conservative qualifying research papers + F1 MobileNetV2, F2 EfficientNet, C1 CRDDC'2022 outside window; DOI/arXiv links only, no paper PDFs bundled; explicit theme evidence map; scope caution that detector papers do not validate classifier results).
@@ -68,7 +68,7 @@ Core experiments, evaluation, selected-model export, demo, notebooks, reports/sl
 
 * **R1 reporting bug fixed (P0):** `scripts/build_reports.py` `comparison_row` combined truthy `"yes"/"no"` strings with `and`, so only the last operand was shown — MobileNetV2 and EfficientNetB0 had been rendered as `R1 yes` in `reports/ccp-report.md` and the CCP PDF despite failing R1 (macro-F1 0.622/0.624 < 0.65). Fixed with a boolean `all_mark()` conjunction; CCP report + PDF regenerated; all three candidates now read `R1 no`. `reports/experiments/comparison.md` (per-column) and the slides were already correct and were re-verified.
 * **Confirmed roster inserted everywhere:** Abbas F2024AI046 (Group Leader; sole developer/committer, GitHub `abbk1214`), Abdul Rafey F2024AI047, Hamza Rehan F2024AI019, Muhammad Ahmad F2024AI009 — report generators, notebook generator, slides, README, proposal (+ rebuilt 2-page PDF), compliance matrix, this file. Teammates have no GitHub accounts; their contribution rows are honestly marked `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]`.
-* **Course compliance gap documented (not faked):** the four-member genuine-commit requirement is unmet (all commits Abbas-authored); flagged in both reports, README, proposal and compliance matrix as requiring instructor clarification/exception.
+* **Sole-committer situation documented (not faked):** all commits are Abbas-authored; the team reports an instructor clarification that one member may perform the implementation and make the commits, so all four members need not commit — recorded as user-reported approval (no written evidence held). Contribution rows remain honestly unverified.
 * **Literature wording corrected** to "26 scholarly literature entries, including at least 21 conservative qualifying research papers" in `literature-table.md`, `verified-references.md`, `literature-matrix.md` (regenerated), README, compliance matrix and this file; explicit statement added that no paper PDFs are bundled (DOI/stable links only).
 * **Hash-method wording corrected:** "dHash" → 16×16 average-hash (aHash) and "8×8 NCC" → 64×64 grayscale NCC in README, report generator and slides; now matches `paveguard.dataset_audit` (`perceptual_hash`, `normalised_cross_correlation`).
 * **Dataset/claim statements added:** China_MotorBike ≈10% of the corpus with no motorcycle-specific evaluation (model not proven motorcycle-specific); all-zero output ≠ clean/undamaged/safe; Gradio demo local-only. Verified: no Pakistan/GPS/severity/deployment/SSA claims anywhere; RDD2022 counts (47,420 / 38,385 / 9,035 / 55,007, six countries) and corpus/split counts match the committed manifest.
@@ -76,11 +76,23 @@ Core experiments, evaluation, selected-model export, demo, notebooks, reports/sl
 * **Verification re-run (19 Dec):** `pytest tests/ -q` → **48 passed, 1 warning (13.18 s)**; `py_compile` → OK; `pip check` → clean; PDFs → 10/5/8 pages, DRAFT on every page, roster present, no `R1 yes`, 0 replacement glyphs; notebooks rebuilt with `--execute` → 23 cells each, 34/33 outputs, **0 error outputs**; `models/model.keras` → 17,109,790 B, SHA-256 `f5b303…3fb93` matching metadata; literature exports regenerated (29 rows); `proposal.pdf` → 2 pages (limit 2).
 * **Not done here:** no push, no remote, no deploy, no history rewrite; ZIP rebuilt from the final commit after the correction commit (verification recorded in `reports/final-audit.md` §B).
 
+## Final academic authoring & presentation sprint (19 Dec 2026, pre-deadline)
+
+All four deliverables were re-authored/polished from repository evidence and re-verified. Frozen results (R1–R4, all model metrics, dataset counts) were **not** altered; no training was re-run.
+
+* **Proposal rewritten to the course template** (`reports/proposal.md` → `reports/proposal.pdf`): nine numbered template headings + §10 week plan, future tense throughout for intended methodology, a clearly marked **"Project update (clearly marked)"** paragraph preserving the original Week-1 YOLOv8n scoping as history (visible in repo history; nothing presented as completed), 10 IEEE references drawn from `verified-references.md`, DRAFT footer + page numbers on every page, and the renderer's hard **2-page limit** enforced (2 pages observed). No frozen result numbers appear in the proposal — it states expected outcomes only, as a Week-1 document should.
+* **Table captions added:** CCP report Tables 1–10 and AI335L report Tables 1–6, each a bold `**Table N.**` line above its table; in-text cross-reference fixed (`Table 4 reports` → `Table 5 reports`, verified absent/present respectively).
+* **Slides restructured to the recommended 8-slide narrative** (≤8 enforced): kicker label in the header band, `**bold lead-in**` hierarchy per bullet, one idea per slide (title → problem/data → requirements/candidates → method → results → generalisation/errors → limitations/risks → conclusion), real charts on the results and failure slides, speaker notes on every slide.
+* **Dense comparison tables fixed:** content-measured column widths (ReportLab `stringWidth` + water-fill distribution) with an automatic font-size step-down for tables that do not fit — no more mid-token wraps (`EfficientNetB0`, `MobileNetV2`, `Epochs` all render intact; verified by rasterised page inspection).
+* **Glyph safety:** all PDFs are WinAnsi-only (one slide's `→` replaced with plain wording); verified 0 non-WinAnsi characters in extracted text of all four PDFs.
+* **Literature wording in the CCP report:** §2 Related Work now states the evidence base with the approved wording ("26 scholarly literature entries, including at least 21 conservative qualifying research papers"), notes the three outside-window foundational references, and states that no paper PDFs are bundled.
+* **Verification re-run (19 Dec, sprint):** `pytest tests/ -q` → **48 passed, 1 warning**; `py_compile` on changed scripts → OK; `pip check` → clean; notebooks rebuilt with `--execute` → **23 cells each, 33 outputs, 0 errors**; PDFs → **CCP 10 pp (≤12), AI335L 6 pp (≤8), slides 8 (≤8), proposal 2 pp (≤2)**; DRAFT on every page of all four; full roster + 4 registration IDs in all; all frozen numbers present in reports/slides; captions Table 1–10 / 1–6 present; R1–R4 present; 0 suspicious glyphs; visual QA by rasterising pages/slides with `pypdfium2` (no overflow, no clipping, no mid-token wraps, charts render correctly).
+
 ## Not completed / blocked
 
 1. **Team details:** names/IDs confirmed (Abbas F2024AI046 Leader; Abdul Rafey F2024AI047; Hamza Rehan F2024AI019; Muhammad Ahmad F2024AI009); teammates have no GitHub accounts. Their contribution rows must be confirmed honestly by the team. Needed only if the instructor requires an instructor GitHub handle for access.
 2. **Remote repository:** authorization to create/push GitHub repository (`https://github.com/abbk1214/paveguard-road-damage-detection.git` proposed, not authorized/created); final `GIT_LINK.txt` URL + final commit ID and matching snapshot must be regenerated after push. Private repo requires adding instructor as collaborator (handle unknown).
-3. **Genuine teammate commits:** only Abbas-authored commits exist; the course requires genuine commits by all four members. This cannot be met honestly without real teammate accounts/activity — obtain instructor clarification or a documented exception; never fabricate commits.
+3. **Commit arrangement (cleared, user-reported):** only Abbas-authored commits exist; the team reports the instructor confirmed one member may perform the implementation and make the commits. Recorded as user-reported approval — no written instructor evidence held; never fabricate commits regardless.
 4. **Student review/rewrite:** all reports, slides, notebook prose and README drafts must be checked and rewritten in the team's own words; every number verified. Do not submit AI-generated prose as-is.
 5. **Optional:** Japan/Norway subsets, domain adaptation/fine-tuning, separate compliant detector work (not required for current classification scope).
 

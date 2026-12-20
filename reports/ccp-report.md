@@ -18,6 +18,8 @@ The main contributions of the work are: (i) a leakage-aware, held-out-country sp
 
 ## 2. Related Work
 
+The evidence base for this study is **26 scholarly literature entries, including at least 21 conservative qualifying research papers** from the 2024-2026 window, plus three foundational or companion references (MobileNetV2 [27], EfficientNet [28], CRDDC'2022 [29]) kept outside that window and not counted toward the minimum; the full annotated catalogue is in `reports/research/verified-references.md`, and no paper PDFs are bundled — DOI or stable publisher links only.
+
 **Benchmark and crowdsourced inspection.** Arya et al. [1] document RDD2022, a six-country, seven-sub-dataset collection of 47,420 road images with more than 55,000 annotated damage instances, released under CC BY-SA 4.0. Its companion challenge paper [29] and review/perspective articles [25], [26] describe how the crowdsensing-based Road Damage Detection Challenge series standardised multi-country training and hidden-test evaluation. These sources establish the problem, label taxonomy and cross-country setting used here.
 
 **Detection models and efficiency evidence.** Most recent RDD2022 research improves bounding-box detectors, typically YOLO variants with attention, re-parameterisation or lightweight necks and heads [2]-[4], [8], [10]-[15], [18], [19]. Reported gains are in mAP@0.5, mAP@0.5:0.95, parameters or throughput. For example, [3] reports a lightweight YOLOv8n-based road-damage detector with about 2.3 M parameters, [13] targets real-time crack detection on UAV imagery at about 2.2 M parameters, and [15] reports parameter/FLOP reductions with minimal mAP change. These papers motivate efficiency constraint R4 and the search for small models, but they evaluate localisation metrics from different detector families and therefore **cannot validate our classification results**. They are used only as architectural and problem context.
@@ -38,6 +40,8 @@ Given a road image, predict a four-element binary vector indicating the presence
 
 RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figshare.21431547.v1, licence CC BY-SA 4.0) [1]. Because the full 13.26 GB archive was impractical to fetch, five official country/device archives were extracted: China_MotorBike, China_Drone, United_States, India and Czech Republic. Japan and Norway were not downloaded. China_MotorBike accounts for 10% of the downloaded corpus, and no motorcycle-specific evaluation was run — the model is not proven motorcycle-specific; subset results are reported only where the split statistics allow it. Table 1 summarises the resulting corpus; the full released corpus has 47,420 images and 38,385 annotated training images [1].
 
+**Table 1.** Official RDD2022 subsets extracted for this study, their split roles and image counts after SHA-256 deduplication.
+
 | Subset | Role | Images after dedup |
 | --- | --- | ---: |
 | China_MotorBike | train / val / test | 1,977 |
@@ -49,6 +53,8 @@ RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figsha
 
 Labels are derived from the official Pascal VOC XML: a class bit is 1 if at least one bounding box of that class appears in the image. Non-target legacy labels (e.g., D44, Repair, D50, D43, D11, D01, Block crack, D0w0) are ignored as instructed by the organisers; their occurrences in the selected partitions are recorded in the index audit. One byte-identical duplicate was removed by SHA-256; perceptual-hash clustering with normalised cross-correlation confirmation grouped near-duplicates so that they stay within one partition. Negative-image fractions were matched across partitions within each subset. The Czech subset is held out entirely and was never used for training, threshold tuning or model selection. Table 2 reports class balance.
 
+**Table 2.** Class balance per partition: image counts, negative fractions and per-class positive counts.
+
 | Partition | Images | Negatives (%) | D00 pos. | D10 pos. | D20 pos. | D40 pos. |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Train (in-country) | 11,820 | 3,568 (30.2%) | 5167 | 2908 | 2213 | 1302 |
@@ -59,6 +65,8 @@ Labels are derived from the official Pascal VOC XML: a class bit is 1 if at leas
 ### 3.3 Requirements and constraints (frozen before training)
 
 The following targets were registered in `reports/research/ccp-protocol.md` on 16 December 2026 before any model was trained. They are team-defined operational targets informed by the literature, not thresholds reported by those papers.
+
+**Table 3.** Requirements and measurable criteria, frozen before training.
 
 | ID | Requirement | Measurable criterion |
 | --- | --- | --- |
@@ -82,6 +90,8 @@ Images are decoded as RGB and resized to 128x128 pixels, then passed as float32 
 
 All three candidates are built with `tf.keras.Sequential`, end in a four-unit sigmoid dense layer and are trained with binary cross-entropy so that multiple labels can co-occur.
 
+**Table 4.** The three candidate architectures, their parameter counts and the research basis for including them.
+
 | Candidate | Construction | Params | Expected behaviour and research support |
 | --- | --- | ---: | --- |
 | Custom CNN | Four conv-maxpool blocks (32/64/128/128 filters), global average pooling, dropout 0.3, 4-unit sigmoid | 106,916 | Smallest and fastest; likely underfits/overfits limited data. Omoniyi et al. [16] found custom CNNs behind pre-trained CNNs |
@@ -102,17 +112,21 @@ Experiments ran on an 8-core Intel i5-10300H Linux host with 7.8 GiB RAM and no 
 
 ### 6.1 Candidate comparison and requirement outcomes
 
-Table 4 reports the three primary-seed runs. All three satisfy R4 comfortably: the Custom CNN is 1.30 MB and 4.0 ms per image, MobileNetV2 is 9.24 MB and 15.0 ms, and EfficientNetB0 is 16.32 MB and 21.6 ms, all far below the 25 MB and 150 ms limits. On the in-country test split, the two pre-trained models clearly outperform the Custom CNN (macro-F1 0.624 and 0.622 versus 0.559), consistent with [16]; MobileNetV2 and EfficientNetB0 pass R2 on recall (minimum recall 0.610 and 0.540), while the Custom CNN fails R2 (0.453). However, no candidate reaches R1's 0.65 macro-F1 (EfficientNetB0 is 0.026 short), and no class F1 falls below 0.45 for the two pre-trained models (minimum 0.521 for EfficientNetB0 D20; 0.531 for MobileNetV2 D20). The more serious failure is R3: held-out Czech macro-F1 collapses to 0.058 (Custom CNN), 0.140 (MobileNetV2) and 0.185 (EfficientNetB0), drops of 50.1-43.9 percentage points.
+Table 5 reports the three primary-seed runs. All three satisfy R4 comfortably: the Custom CNN is 1.30 MB and 4.0 ms per image, MobileNetV2 is 9.24 MB and 15.0 ms, and EfficientNetB0 is 16.32 MB and 21.6 ms, all far below the 25 MB and 150 ms limits. On the in-country test split, the two pre-trained models clearly outperform the Custom CNN (macro-F1 0.624 and 0.622 versus 0.559), consistent with [16]; MobileNetV2 and EfficientNetB0 pass R2 on recall (minimum recall 0.610 and 0.540), while the Custom CNN fails R2 (0.453). However, no candidate reaches R1's 0.65 macro-F1 (EfficientNetB0 is 0.026 short), and no class F1 falls below 0.45 for the two pre-trained models (minimum 0.521 for EfficientNetB0 D20; 0.531 for MobileNetV2 D20). The more serious failure is R3: held-out Czech macro-F1 collapses to 0.058 (Custom CNN), 0.140 (MobileNetV2) and 0.185 (EfficientNetB0), drops of 50.1-43.9 percentage points.
 
-| Candidate (primary seed 20241208) | Epochs | Train min | Params | Size MB | CPU ms | Test macro-F1 | Min class F1 | Min recall | Held-out macro-F1 | Drop pp | R1/R2/R3/R4 pass |
+**Table 5.** Primary-seed (20241208) comparison of the three candidates with their frozen requirement outcomes.
+
+| Candidate | Epochs | Train min | Params | Size MB | CPU ms | Test macro-F1 | Min class F1 | Min recall | Held-out macro-F1 | Drop pp | R1/R2/R3/R4 pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Custom CNN (from scratch) | 16 | 42.0 | 106,916 | 1.30 | 4.0 | 0.559 | 0.402 | 0.453 | 0.058 | 50.1 | R4 yes; R1 no; R2 no; R3 no |
-| MobileNetV2 (frozen ImageNet base) | 17 | 21.4 | 2,263,108 | 9.24 | 15.0 | 0.622 | 0.531 | 0.610 | 0.140 | 48.2 | R4 yes; R1 no; R2 yes; R3 no |
-| EfficientNetB0 (frozen ImageNet base) | 20 | 44.0 | 4,054,695 | 16.32 | 21.6 | 0.624 | 0.521 | 0.540 | 0.185 | 43.9 | R4 yes; R1 no; R2 yes; R3 no |
+| Custom CNN | 16 | 42.0 | 106,916 | 1.30 | 4.0 | 0.559 | 0.402 | 0.453 | 0.058 | 50.1 | R4 yes; R1 no; R2 no; R3 no |
+| MobileNetV2 | 17 | 21.4 | 2,263,108 | 9.24 | 15.0 | 0.622 | 0.531 | 0.610 | 0.140 | 48.2 | R4 yes; R1 no; R2 yes; R3 no |
+| EfficientNetB0 | 20 | 44.0 | 4,054,695 | 16.32 | 21.6 | 0.624 | 0.521 | 0.540 | 0.185 | 43.9 | R4 yes; R1 no; R2 yes; R3 no |
 
 Because no candidate meets R1/R2 jointly and none meets R3, the fallback rule selects **EfficientNetB0 (frozen ImageNet base)** (`efficientnet_b0_seed20241208`, seed 20241208) as the best R4-compliant candidate by held-out macro-F1, with the shortfalls recorded explicitly. The selection is therefore a procedural best-of-an-inadequate-set outcome, not evidence that the model is deployable.
 
 ### 6.2 Per-class results and learning curves
+
+**Table 6.** Per-class results of the selected EfficientNetB0 run on the in-country test split.
 
 | test | Class | Precision | Recall | F1 | Support | TP/FP/FN |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -121,6 +135,8 @@ Because no candidate meets R1/R2 jointly and none meets R3, the fallback rule se
 | test | D20 | 0.439 | 0.642 | 0.521 | 530 | 340/434/190 |
 | test | D40 | 0.507 | 0.540 | 0.523 | 287 | 155/151/132 |
 | test | **Macro** | **0.566** | **0.709** | **0.624** | 2534 | micro-F1 0.666; exact 0.421; Hamming 0.193 |
+
+**Table 7.** Per-class results of the same run on the held-out Czech split.
 
 | held-out | Class | Precision | Recall | F1 | Support | TP/FP/FN |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -138,6 +154,8 @@ On the in-country test set, EfficientNetB0's strongest class is D00 (F1 0.788, r
 
 The primary architecture was additionally trained with seeds 7, 19 (n=3 seeds in total, identical split and protocol). In-country test macro-F1 was 0.625 +/- 0.004 (range 0.621-0.629) and held-out Czech macro-F1 was 0.180 +/- 0.006 (range 0.173-0.185). Seed variation does not change the conclusion: the held-out-country deficit is systematic, not a single-seed accident.
 
+**Table 8.** Seed-stability results for the selected EfficientNetB0 configuration (replicate seeds alongside the primary seed).
+
 | Seed | Epochs | Train min | Test macro-F1 | Held-out macro-F1 | Drop pp | Latency ms | Model MB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 20241208 | 20 | 44.0 | 0.624 | 0.185 | 43.9 | 21.6 | 16.32 |
@@ -147,6 +165,8 @@ The primary architecture was additionally trained with seeds 7, 19 (n=3 seeds in
 ### 6.3 Error analysis: six genuine failure cases
 
 Six cases below were inspected from the saved failure-case set (three in-country test, three held-out Czech); Figure 3 shows them.
+
+**Table 9.** The six inspected failure cases with true labels from the official XML and predictions at validation-tuned thresholds.
 
 | Case (saved image) | Partition | True labels | Predicted | Key probabilities | Explanation |
 | --- | --- | --- | --- | --- | --- |
@@ -247,6 +267,8 @@ This CCP compared three TensorFlow/Keras Sequential classifiers for multi-label 
 
 ## Contribution Table
 
+**Table 10.** Contribution of each team member (rows to be confirmed and expanded by the team).
+
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
 | Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification and matrix; protocol and requirements; dataset extraction, leakage-aware split and index; TensorFlow/Keras implementation; training, evaluation and error analysis; demo app; draft report/slides assembly (verified: sole author of all Git commits) |
@@ -254,4 +276,4 @@ This CCP compared three TensorFlow/Keras Sequential classifiers for multi-label 
 | Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 | Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 
-> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.
+> **Repository and contribution note:** all Git commits in this repository are authored by Abbas (sole developer and committer); no teammate commits exist and none have been simulated. The team reports an instructor clarification that one member may perform the implementation and make the commits, so all four members are not required to contribute commits (user-reported approval; no written instructor evidence is held in this repository). Contribution rows for the other members record only verified repository evidence and must be confirmed by the team.

@@ -16,6 +16,8 @@ Road cracks and potholes are widespread infrastructure defects whose manual insp
 
 RDD2022 (Figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY-SA 4.0) is a multi-country road-damage benchmark [1]. Five official subsets were extracted (China_MotorBike 1,977; China_Drone 2,401; United_States 4,804; India 7,706; Czech 2,829 held out), giving **19,717 images** after removing one byte-identical duplicate. China_MotorBike is about 10% of this corpus; no motorcycle-specific evaluation was performed, so the model is not proven motorcycle-specific. Labels come from official XML boxes; images with no target box are kept as negatives. The leakage-aware split groups near-duplicates (16x16 average-hash perceptual clustering confirmed by 64x64 grayscale normalised cross-correlation), matches negative fractions within subsets and keeps Czech entirely out of train/validation/test.
 
+**Table 1.** Leakage-aware partition summary: image counts, negative fractions and per-class positive counts.
+
 | Partition | Images | Negatives | D00 pos. | D10 pos. | D20 pos. | D40 pos. |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Train | 11,820 | 3,568 | 5,167 | 2,908 | 2,213 | 1,302 |
@@ -28,6 +30,8 @@ Images are decoded as RGB, resized to 128x128 and passed as float32 pixels; each
 ## 3. Methodology
 
 **Architectures.** All variants are `tf.keras.Sequential` models ending in a four-unit sigmoid dense layer with binary cross-entropy loss:
+
+**Table 2.** The three TensorFlow/Keras Sequential variants and the rationale for including each.
 
 | Variant | Design | Why included |
 | --- | --- | --- |
@@ -43,13 +47,17 @@ Images are decoded as RGB, resized to 128x128 and passed as float32 pixels; each
 
 ## 4. Results and Analysis
 
-| Variant (seed 20241208) | Epochs | Parameters | Size | CPU latency | Test macro-F1 | Min recall | Held-out macro-F1 |
+**Table 3.** Primary-seed (20241208) comparison of the three variants: training, size, latency and macro-F1 on both test splits.
+
+| Variant | Epochs | Parameters | Size | CPU latency | Test macro-F1 | Min recall | Held-out macro-F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Custom CNN (from scratch) | 16 | 106,916 | 1.30 MB | 4.0 ms | 0.559 | 0.453 | 0.058 |
-| MobileNetV2 (frozen ImageNet base) | 17 | 2,263,108 | 9.24 MB | 15.0 ms | 0.622 | 0.610 | 0.140 |
-| EfficientNetB0 (frozen ImageNet base) | 20 | 4,054,695 | 16.32 MB | 21.6 ms | 0.624 | 0.540 | 0.185 |
+| Custom CNN | 16 | 106,916 | 1.30 MB | 4.0 ms | 0.559 | 0.453 | 0.058 |
+| MobileNetV2 | 17 | 2,263,108 | 9.24 MB | 15.0 ms | 0.622 | 0.610 | 0.140 |
+| EfficientNetB0 | 20 | 4,054,695 | 16.32 MB | 21.6 ms | 0.624 | 0.540 | 0.185 |
 
 The two pre-trained models clearly outperform the scratch CNN in-country (macro-F1 0.624 and 0.622 vs 0.559), consistent with [16]. All three are far below the 25 MB / 150 ms efficiency limits. However, held-out Czech macro-F1 drops to 0.058-0.185, a 43.9-50.1 percentage-point fall, showing that good in-country numbers do not imply cross-country reliability (consistent with [17], [21], [22]). Under the pre-registered fallback rule the best R4-compliant held-out model is **EfficientNetB0**, selected with the performance shortfall documented.
+
+**Table 4.** Per-class precision, recall and F1 of the selected EfficientNetB0 run on the in-country test and held-out Czech splits.
 
 | Class | Test precision | Test recall | Test F1 | Held-out recall | Held-out F1 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -66,6 +74,8 @@ Replicate seeds (7, 19) gave in-country macro-F1 0.625 +/- 0.004 and held-out ma
 ![Figure 2. In-country vs held-out macro-F1 and CPU latency of the three primary-seed variants.](reports/experiments/comparison.png)
 
 **Failure analysis (six genuine cases).**
+
+**Table 5.** Six inspected failure cases with true labels from the official XML and predictions at validation-tuned thresholds.
 
 | Case | Partition | True | Predicted | Max prob. | Error type |
 | --- | --- | --- | --- | ---: | --- |
@@ -127,6 +137,8 @@ PaveGuard delivered a complete TensorFlow/Keras Sequential workflow for multi-la
 
 ## Contribution Table
 
+**Table 6.** Contribution of each team member (rows to be confirmed and expanded by the team).
+
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
 | Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; Gradio demo; data sample; draft report/README/ZIP assembly (verified: sole author of all Git commits) |
@@ -134,4 +146,4 @@ PaveGuard delivered a complete TensorFlow/Keras Sequential workflow for multi-la
 | Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 | Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 
-> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.
+> **Repository and contribution note:** all Git commits in this repository are authored by Abbas (sole developer and committer); no teammate commits exist and none have been simulated. The team reports an instructor clarification that one member may perform the implementation and make the commits, so all four members are not required to contribute commits (user-reported approval; no written instructor evidence is held in this repository). Contribution rows for the other members record only verified repository evidence and must be confirmed by the team.

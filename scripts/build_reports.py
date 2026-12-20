@@ -48,6 +48,13 @@ ARCH_DISPLAY = {
     "mobilenet_v2": "MobileNetV2 (frozen ImageNet base)",
     "efficientnet_b0": "EfficientNetB0 (frozen ImageNet base)",
 }
+# Short labels for dense comparison tables (construction detail lives in the
+# architecture table and prose, where there is room for it).
+ARCH_SHORT = {
+    "custom_cnn": "Custom CNN",
+    "mobilenet_v2": "MobileNetV2",
+    "efficientnet_b0": "EfficientNetB0",
+}
 
 # Curated explanations based on direct inspection of the saved images.
 FAILURE_NOTES = {
@@ -261,7 +268,7 @@ def build_ccp_markdown(
             return "yes" if all(checks[key] for key in keys) else "no"
 
         return (
-            f"| {ARCH_DISPLAY[run['architecture']]} | {run['epochs_completed']} | "
+            f"| {ARCH_SHORT[run['architecture']]} | {run['epochs_completed']} | "
             f"{run['training_seconds'] / 60:.1f} | {run['params']:,} | {run['model_mb']:.2f} | "
             f"{req['latency_ms']:.1f} | {req['macro_f1']:.3f} | {req['min_class_f1']:.3f} | "
             f"{req['min_recall']:.3f} | {req['heldout_macro_f1']:.3f} | "
@@ -270,7 +277,7 @@ def build_ccp_markdown(
 
     comparison_table = "\n".join(
         [
-            "| Candidate (primary seed 20241208) | Epochs | Train min | Params | Size MB | CPU ms | Test macro-F1 | Min class F1 | Min recall | Held-out macro-F1 | Drop pp | R1/R2/R3/R4 pass |",
+            "| Candidate | Epochs | Train min | Params | Size MB | CPU ms | Test macro-F1 | Min class F1 | Min recall | Held-out macro-F1 | Drop pp | R1/R2/R3/R4 pass |",
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
         ]
         + [comparison_row(run) for run in (custom, mobile, eff)]
@@ -300,7 +307,12 @@ def build_ccp_markdown(
         )
         return "\n".join(rows)
 
-    selected_per_class = per_class_selected("test") + "\n\n" + per_class_selected("held_out")
+    selected_per_class = (
+        "**Table 6.** Per-class results of the selected EfficientNetB0 run on the in-country test split.\n\n"
+        + per_class_selected("test")
+        + "\n\n**Table 7.** Per-class results of the same run on the held-out Czech split.\n\n"
+        + per_class_selected("held_out")
+    )
 
     failure_cases = get_failure_cases(selected_run)
     failure_rows = ["| Case (saved image) | Partition | True labels | Predicted | Key probabilities | Explanation |", "| --- | --- | --- | --- | --- | --- |"]
@@ -331,6 +343,8 @@ def build_ccp_markdown(
         )
         replicate_table = "\n".join(
             [
+                "**Table 8.** Seed-stability results for the selected EfficientNetB0 configuration (replicate seeds alongside the primary seed).",
+                "",
                 "| Seed | Epochs | Train min | Test macro-F1 | Held-out macro-F1 | Drop pp | Latency ms | Model MB |",
                 "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
             ]
@@ -371,6 +385,8 @@ The main contributions of the work are: (i) a leakage-aware, held-out-country sp
 
 ## 2. Related Work
 
+The evidence base for this study is **26 scholarly literature entries, including at least 21 conservative qualifying research papers** from the 2024-2026 window, plus three foundational or companion references (MobileNetV2 [27], EfficientNet [28], CRDDC'2022 [29]) kept outside that window and not counted toward the minimum; the full annotated catalogue is in `reports/research/verified-references.md`, and no paper PDFs are bundled — DOI or stable publisher links only.
+
 **Benchmark and crowdsourced inspection.** Arya et al. [1] document RDD2022, a six-country, seven-sub-dataset collection of 47,420 road images with more than 55,000 annotated damage instances, released under CC BY-SA 4.0. Its companion challenge paper [29] and review/perspective articles [25], [26] describe how the crowdsensing-based Road Damage Detection Challenge series standardised multi-country training and hidden-test evaluation. These sources establish the problem, label taxonomy and cross-country setting used here.
 
 **Detection models and efficiency evidence.** Most recent RDD2022 research improves bounding-box detectors, typically YOLO variants with attention, re-parameterisation or lightweight necks and heads [2]-[4], [8], [10]-[15], [18], [19]. Reported gains are in mAP@0.5, mAP@0.5:0.95, parameters or throughput. For example, [3] reports a lightweight YOLOv8n-based road-damage detector with about 2.3 M parameters, [13] targets real-time crack detection on UAV imagery at about 2.2 M parameters, and [15] reports parameter/FLOP reductions with minimal mAP change. These papers motivate efficiency constraint R4 and the search for small models, but they evaluate localisation metrics from different detector families and therefore **cannot validate our classification results**. They are used only as architectural and problem context.
@@ -391,6 +407,8 @@ Given a road image, predict a four-element binary vector indicating the presence
 
 RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figshare.21431547.v1, licence CC BY-SA 4.0) [1]. Because the full 13.26 GB archive was impractical to fetch, five official country/device archives were extracted: China_MotorBike, China_Drone, United_States, India and Czech Republic. Japan and Norway were not downloaded. China_MotorBike accounts for {subsets['China_MotorBike'] / sum(subsets.values()):.0%} of the downloaded corpus, and no motorcycle-specific evaluation was run — the model is not proven motorcycle-specific; subset results are reported only where the split statistics allow it. Table 1 summarises the resulting corpus; the full released corpus has 47,420 images and 38,385 annotated training images [1].
 
+**Table 1.** Official RDD2022 subsets extracted for this study, their split roles and image counts after SHA-256 deduplication.
+
 | Subset | Role | Images after dedup |
 | --- | --- | ---: |
 | China_MotorBike | train / val / test | {subsets['China_MotorBike']:,} |
@@ -402,11 +420,15 @@ RDD2022 was downloaded from the official Figshare release (DOI 10.6084/m9.figsha
 
 Labels are derived from the official Pascal VOC XML: a class bit is 1 if at least one bounding box of that class appears in the image. Non-target legacy labels (e.g., D44, Repair, D50, D43, D11, D01, Block crack, D0w0) are ignored as instructed by the organisers; their occurrences in the selected partitions are recorded in the index audit. One byte-identical duplicate was removed by SHA-256; perceptual-hash clustering with normalised cross-correlation confirmation grouped near-duplicates so that they stay within one partition. Negative-image fractions were matched across partitions within each subset. The Czech subset is held out entirely and was never used for training, threshold tuning or model selection. Table 2 reports class balance.
 
+**Table 2.** Class balance per partition: image counts, negative fractions and per-class positive counts.
+
 {class_balance}
 
 ### 3.3 Requirements and constraints (frozen before training)
 
 The following targets were registered in `reports/research/ccp-protocol.md` on 16 December 2026 before any model was trained. They are team-defined operational targets informed by the literature, not thresholds reported by those papers.
+
+**Table 3.** Requirements and measurable criteria, frozen before training.
 
 | ID | Requirement | Measurable criterion |
 | --- | --- | --- |
@@ -430,6 +452,8 @@ Images are decoded as RGB and resized to 128x128 pixels, then passed as float32 
 
 All three candidates are built with `tf.keras.Sequential`, end in a four-unit sigmoid dense layer and are trained with binary cross-entropy so that multiple labels can co-occur.
 
+**Table 4.** The three candidate architectures, their parameter counts and the research basis for including them.
+
 | Candidate | Construction | Params | Expected behaviour and research support |
 | --- | --- | ---: | --- |
 | Custom CNN | Four conv-maxpool blocks (32/64/128/128 filters), global average pooling, dropout 0.3, 4-unit sigmoid | {custom['params']:,} | Smallest and fastest; likely underfits/overfits limited data. Omoniyi et al. [16] found custom CNNs behind pre-trained CNNs |
@@ -450,7 +474,9 @@ Experiments ran on an 8-core Intel i5-10300H Linux host with 7.8 GiB RAM and no 
 
 ### 6.1 Candidate comparison and requirement outcomes
 
-Table 4 reports the three primary-seed runs. All three satisfy R4 comfortably: the Custom CNN is 1.30 MB and 4.0 ms per image, MobileNetV2 is 9.24 MB and 15.0 ms, and EfficientNetB0 is 16.32 MB and 21.6 ms, all far below the 25 MB and 150 ms limits. On the in-country test split, the two pre-trained models clearly outperform the Custom CNN (macro-F1 0.624 and 0.622 versus 0.559), consistent with [16]; MobileNetV2 and EfficientNetB0 pass R2 on recall (minimum recall 0.610 and 0.540), while the Custom CNN fails R2 (0.453). However, no candidate reaches R1's 0.65 macro-F1 (EfficientNetB0 is 0.026 short), and no class F1 falls below 0.45 for the two pre-trained models (minimum 0.521 for EfficientNetB0 D20; 0.531 for MobileNetV2 D20). The more serious failure is R3: held-out Czech macro-F1 collapses to 0.058 (Custom CNN), 0.140 (MobileNetV2) and 0.185 (EfficientNetB0), drops of {pct(custom['requirements']['heldout_minus_incountry'])}-{pct(eff['requirements']['heldout_minus_incountry'])} percentage points.
+Table 5 reports the three primary-seed runs. All three satisfy R4 comfortably: the Custom CNN is 1.30 MB and 4.0 ms per image, MobileNetV2 is 9.24 MB and 15.0 ms, and EfficientNetB0 is 16.32 MB and 21.6 ms, all far below the 25 MB and 150 ms limits. On the in-country test split, the two pre-trained models clearly outperform the Custom CNN (macro-F1 0.624 and 0.622 versus 0.559), consistent with [16]; MobileNetV2 and EfficientNetB0 pass R2 on recall (minimum recall 0.610 and 0.540), while the Custom CNN fails R2 (0.453). However, no candidate reaches R1's 0.65 macro-F1 (EfficientNetB0 is 0.026 short), and no class F1 falls below 0.45 for the two pre-trained models (minimum 0.521 for EfficientNetB0 D20; 0.531 for MobileNetV2 D20). The more serious failure is R3: held-out Czech macro-F1 collapses to 0.058 (Custom CNN), 0.140 (MobileNetV2) and 0.185 (EfficientNetB0), drops of {pct(custom['requirements']['heldout_minus_incountry'])}-{pct(eff['requirements']['heldout_minus_incountry'])} percentage points.
+
+**Table 5.** Primary-seed (20241208) comparison of the three candidates with their frozen requirement outcomes.
 
 {comparison_table}
 
@@ -473,6 +499,8 @@ On the in-country test set, EfficientNetB0's strongest class is D00 (F1 0.788, r
 ### 6.3 Error analysis: six genuine failure cases
 
 Six cases below were inspected from the saved failure-case set (three in-country test, three held-out Czech); Figure 3 shows them.
+
+**Table 9.** The six inspected failure cases with true labels from the official XML and predictions at validation-tuned thresholds.
 
 {failure_table}
 
@@ -509,6 +537,8 @@ This CCP compared three TensorFlow/Keras Sequential classifiers for multi-label 
 
 ## Contribution Table
 
+**Table 10.** Contribution of each team member (rows to be confirmed and expanded by the team).
+
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
 | Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification and matrix; protocol and requirements; dataset extraction, leakage-aware split and index; TensorFlow/Keras implementation; training, evaluation and error analysis; demo app; draft report/slides assembly (verified: sole author of all Git commits) |
@@ -516,7 +546,7 @@ This CCP compared three TensorFlow/Keras Sequential classifiers for multi-label 
 | Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 | Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 
-> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.
+> **Repository and contribution note:** all Git commits in this repository are authored by Abbas (sole developer and committer); no teammate commits exist and none have been simulated. The team reports an instructor clarification that one member may perform the implementation and make the commits, so all four members are not required to contribute commits (user-reported approval; no written instructor evidence is held in this repository). Contribution rows for the other members record only verified repository evidence and must be confirmed by the team.
 """
     return markdown.strip() + "\n"
 
@@ -542,14 +572,14 @@ def build_ai335l_markdown(
     def row(run: dict[str, Any]) -> str:
         req = run["requirements"]
         return (
-            f"| {ARCH_DISPLAY[run['architecture']]} | {run['epochs_completed']} | {run['params']:,} | "
+            f"| {ARCH_SHORT[run['architecture']]} | {run['epochs_completed']} | {run['params']:,} | "
             f"{run['model_mb']:.2f} MB | {req['latency_ms']:.1f} ms | {req['macro_f1']:.3f} | "
             f"{req['min_recall']:.3f} | {req['heldout_macro_f1']:.3f} |"
         )
 
     comparison_table = "\n".join(
         [
-            "| Variant (seed 20241208) | Epochs | Parameters | Size | CPU latency | Test macro-F1 | Min recall | Held-out macro-F1 |",
+            "| Variant | Epochs | Parameters | Size | CPU latency | Test macro-F1 | Min recall | Held-out macro-F1 |",
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
             row(custom),
             row(mobile),
@@ -618,6 +648,8 @@ Road cracks and potholes are widespread infrastructure defects whose manual insp
 
 RDD2022 (Figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY-SA 4.0) is a multi-country road-damage benchmark [1]. Five official subsets were extracted (China_MotorBike {subsets['China_MotorBike']:,}; China_Drone {subsets['China_Drone']:,}; United_States {subsets['United_States']:,}; India {subsets['India']:,}; Czech {subsets['Czech']:,} held out), giving **{sum(subsets.values()):,} images** after removing one byte-identical duplicate. China_MotorBike is about {subsets['China_MotorBike'] / sum(subsets.values()):.0%} of this corpus; no motorcycle-specific evaluation was performed, so the model is not proven motorcycle-specific. Labels come from official XML boxes; images with no target box are kept as negatives. The leakage-aware split groups near-duplicates (16x16 average-hash perceptual clustering confirmed by 64x64 grayscale normalised cross-correlation), matches negative fractions within subsets and keeps Czech entirely out of train/validation/test.
 
+**Table 1.** Leakage-aware partition summary: image counts, negative fractions and per-class positive counts.
+
 | Partition | Images | Negatives | D00 pos. | D10 pos. | D20 pos. | D40 pos. |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Train | {parts['train']['images']:,} | {parts['train']['negatives']:,} | {parts['train']['positives']['D00']:,} | {parts['train']['positives']['D10']:,} | {parts['train']['positives']['D20']:,} | {parts['train']['positives']['D40']:,} |
@@ -630,6 +662,8 @@ Images are decoded as RGB, resized to 128x128 and passed as float32 pixels; each
 ## 3. Methodology
 
 **Architectures.** All variants are `tf.keras.Sequential` models ending in a four-unit sigmoid dense layer with binary cross-entropy loss:
+
+**Table 2.** The three TensorFlow/Keras Sequential variants and the rationale for including each.
 
 | Variant | Design | Why included |
 | --- | --- | --- |
@@ -645,9 +679,13 @@ Images are decoded as RGB, resized to 128x128 and passed as float32 pixels; each
 
 ## 4. Results and Analysis
 
+**Table 3.** Primary-seed (20241208) comparison of the three variants: training, size, latency and macro-F1 on both test splits.
+
 {comparison_table}
 
 The two pre-trained models clearly outperform the scratch CNN in-country (macro-F1 0.624 and 0.622 vs 0.559), consistent with [16]. All three are far below the 25 MB / 150 ms efficiency limits. However, held-out Czech macro-F1 drops to 0.058-0.185, a 43.9-50.1 percentage-point fall, showing that good in-country numbers do not imply cross-country reliability (consistent with [17], [21], [22]). Under the pre-registered fallback rule the best R4-compliant held-out model is **EfficientNetB0**, selected with the performance shortfall documented.
+
+**Table 4.** Per-class precision, recall and F1 of the selected EfficientNetB0 run on the in-country test and held-out Czech splits.
 
 {per_class_table_text}
 
@@ -658,6 +696,8 @@ The two pre-trained models clearly outperform the scratch CNN in-country (macro-
 ![Figure 2. In-country vs held-out macro-F1 and CPU latency of the three primary-seed variants.](reports/experiments/comparison.png)
 
 **Failure analysis (six genuine cases).**
+
+**Table 5.** Six inspected failure cases with true labels from the official XML and predictions at validation-tuned thresholds.
 
 {fail_table}
 
@@ -685,6 +725,8 @@ PaveGuard delivered a complete TensorFlow/Keras Sequential workflow for multi-la
 
 ## Contribution Table
 
+**Table 6.** Contribution of each team member (rows to be confirmed and expanded by the team).
+
 | Member | Registration ID | Contributions (to confirm/expand) |
 | --- | --- | --- |
 | Abbas (Group Leader; sole developer and committer) | F2024AI046 | Literature verification; dataset extraction, split and index; TensorFlow/Keras modules; training/evaluation/error analysis; Gradio demo; data sample; draft report/README/ZIP assembly (verified: sole author of all Git commits) |
@@ -692,7 +734,7 @@ PaveGuard delivered a complete TensorFlow/Keras Sequential workflow for multi-la
 | Hamza Rehan (Group member) | F2024AI019 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 | Muhammad Ahmad (Group member) | F2024AI009 | `[TO BE CONFIRMED BY TEAM — no contributions verified in repository history]` |
 
-> **Compliance gap (course requirement):** the AI335L brief requires genuine contributions and commits from all four members. All repository commits to date are authored by Abbas alone; no teammate commits exist and none have been simulated. The team must resolve this honestly with the instructor before submission.
+> **Repository and contribution note:** all Git commits in this repository are authored by Abbas (sole developer and committer); no teammate commits exist and none have been simulated. The team reports an instructor clarification that one member may perform the implementation and make the commits, so all four members are not required to contribute commits (user-reported approval; no written instructor evidence is held in this repository). Contribution rows for the other members record only verified repository evidence and must be confirmed by the team.
 """
     return markdown.strip() + "\n"
 
@@ -710,118 +752,120 @@ def build_slides(comparison: dict[str, Any], data: dict[str, Any]) -> list[dict[
         r for r in comparison["runs"]
         if r["seed"] != PRIMARY_SEED and r["architecture"] == selection.get("selected_architecture")
     ]
-    rep_note = (
-        f"Seed stability ({len(replicates) + 1} seeds): test macro-F1 mean "
-        f"{statistics.mean([eff['requirements']['macro_f1']] + [r['requirements']['macro_f1'] for r in replicates]):.3f}, "
-        f"held-out mean "
-        f"{statistics.mean([eff['requirements']['heldout_macro_f1']] + [r['requirements']['heldout_macro_f1'] for r in replicates]):.3f}"
-        if replicates
-        else "Replicate seeds 7, 19 in progress."
-    )
+    if replicates:
+        seeds_test = [eff["requirements"]["macro_f1"]] + [r["requirements"]["macro_f1"] for r in replicates]
+        seeds_held = [eff["requirements"]["heldout_macro_f1"]] + [r["requirements"]["heldout_macro_f1"] for r in replicates]
+        stability_bullet = (
+            f"**Seed stability ({len(seeds_test)} seeds):** test macro-F1 "
+            f"{statistics.mean(seeds_test):.3f} +/- {statistics.stdev(seeds_test):.3f}; "
+            f"held-out {statistics.mean(seeds_held):.3f} +/- {statistics.stdev(seeds_held):.3f}"
+        )
+    else:
+        stability_bullet = "**Seed stability:** replicate seeds 7 and 19 still training."
     slides = [
         {
+            "kicker": "AI335 · Complex Computing Problem — Week 14",
             "title": "PaveGuard: Road-Damage Classification with TensorFlow/Keras Sequential",
             "bullets": [
-                "AI335 Complex Computing Problem (CCP) - draft presentation",
-                "Problem: which RDD2022 damage classes appear in a road image?",
-                "Framework: tf.keras.Sequential (existing YOLO/PyTorch not used)",
-                "Scope: image-level multi-label, no boxes/severity/cost",
-                "Team (4): Abbas F2024AI046 (Leader), Abdul Rafey F2024AI047, Hamza Rehan F2024AI019, Muhammad Ahmad F2024AI009",
+                "**Problem:** which of four RDD2022 damage classes appear in a street image?",
+                "**Scope:** image-level multi-label classification — no boxes, severity, cost or safety claims",
+                "**Approach:** three tf.keras.Sequential candidates under requirements frozen before training",
+                "**Team (4):** Abbas F2024AI046 (Leader), Abdul Rafey F2024AI047, Hamza Rehan F2024AI019, Muhammad Ahmad F2024AI009",
             ],
-            "note": "DRAFT slides - student review and rewrite required. Team roster confirmed; contribution rows must be confirmed by the team.",
+            "note": "DRAFT slides — student review and rewrite required. Roster confirmed; contribution rows to be confirmed by the team.",
         },
         {
-            "title": "Problem, Requirements and Conflicts",
+            "kicker": "Problem & data",
+            "title": "The screening problem and the RDD2022 dataset",
             "bullets": [
-                "Stakeholders: maintenance planners, survey operators, road users",
-                "R1: test macro-F1 >= 0.65; no class F1 < 0.45",
-                "R2: per-class recall >= 0.50",
-                "R3: held-out Czech macro-F1 >= 0.45; drop <= 20 pp",
-                "R4: <= 25 MB, <= 5M params, <= 150 ms CPU",
-                "Conflicts: accuracy vs speed; in-country vs held-out; recall vs precision",
-                "Selection frozen before training; fallback reports shortfalls",
-            ],
-            "note": "Frozen in reports/research/ccp-protocol.md before any training (16 Dec 2026).",
-        },
-        {
-            "title": "Dataset and Leakage-Aware Held-Out Split",
-            "bullets": [
-                f"5 official RDD2022 subsets: {sum(subsets.values()):,} images after dedup",
-                "China_MotorBike, China_Drone, United_States, India; Czech held out",
-                "Labels from Pascal VOC XML (D00, D10, D20, D40)",
-                "No target box: kept as all-zero negative",
-                f"Split: {parts['train']['images']:,} train / {parts['val']['images']:,} val / {parts['test']['images']:,} test / {parts['held_out']['images']:,} Czech",
-                "16x16 average-hash clustering + 64x64 NCC confirmation; SHA-256 duplicate removed; negatives matched",
+                "**Why it matters:** manual inspection is slow; a cheap first-pass screen prioritises where crews look",
+                "**Dataset:** RDD2022 — Figshare DOI 10.6084/m9.figshare.21431547.v1, CC BY-SA 4.0 [1]",
+                f"**Corpus:** five official subsets, {sum(subsets.values()):,} images after removing one byte-identical duplicate",
+                "**Classes:** D00 longitudinal, D10 transverse, D20 alligator crack, D40 pothole — boxes used only to derive image labels",
+                f"**Split:** {parts['train']['images']:,} train / {parts['val']['images']:,} val / {parts['test']['images']:,} test / {parts['held_out']['images']:,} Czech held out entirely",
+                "**Leakage audit:** 19,718 examined; 25,873 aHash candidates, 25,213 NCC-verified; 0 cross-partition pairs",
             ],
             "image": str(REPO_ROOT / "data/samples/classification/03_D00_China_Drone_000007.jpg"),
-            "note": "RDD2022: CC BY-SA 4.0, DOI 10.6084/m9.figshare.21431547.v1 [1].",
+            "note": "China_MotorBike is about 10% of the corpus; no motorcycle-specific evaluation was run.",
         },
         {
-            "title": "Three Sequential Candidate Architectures",
+            "kicker": "Requirements & candidates",
+            "title": "Frozen requirements, conflicts and three candidates",
             "bullets": [
-                f"Custom CNN: {custom['params']:,} params, {custom['model_mb']:.2f} MB, from scratch",
-                f"MobileNetV2: {mobile['params']:,} params, {mobile['model_mb']:.2f} MB, frozen ImageNet base [27]",
-                f"EfficientNetB0: {eff['params']:,} params, {eff['model_mb']:.2f} MB, frozen ImageNet base [28]",
-                "All end in 4-unit sigmoid + binary cross-entropy",
-                "Same split, seed 20241208, 128x128 input, photometric augmentation",
-                "Controls: dropout 0.3, early stopping, ReduceLROnPlateau",
-                "Literature: pre-trained CNNs beat scratch CNNs [16]",
+                "**R1 accuracy:** test macro-F1 >= 0.65, no class F1 < 0.45 · **R2 recall:** every class >= 0.50",
+                "**R3 generalisation:** held-out Czech macro-F1 >= 0.45, drop <= 20 pp · **R4 cost:** <= 25 MB, <= 5 M params, <= 150 ms CPU",
+                "**Conflicts:** accuracy vs efficiency · in-country vs held-out country · recall vs precision",
+                f"**Candidates:** Custom CNN ({custom['params']:,} params), MobileNetV2 ({mobile['params']:,}), EfficientNetB0 ({eff['params']:,}) — all 4-unit sigmoid heads",
+                "**Evidence:** pre-trained CNNs beat from-scratch CNNs [16]; efficient backbones [27], [28]",
+                "**Selection rule frozen before training; the fallback path reports every shortfall",
             ],
-            "note": "All models are TensorFlow/Keras Sequential models saved as .keras artefacts.",
+            "note": "Registered in reports/research/ccp-protocol.md on 16 Dec 2026, before any model was trained.",
         },
         {
-            "title": "Results: In-Country vs Held-Out Country",
+            "kicker": "Method",
+            "title": "Methodology, data split and experimental setup",
             "bullets": [
-                f"Test macro-F1: Custom {custom['requirements']['macro_f1']:.3f}; MobileNetV2 {mobile['requirements']['macro_f1']:.3f}; EfficientNetB0 {eff['requirements']['macro_f1']:.3f}",
-                f"Held-out Czech macro-F1: {custom['requirements']['heldout_macro_f1']:.3f}; {mobile['requirements']['heldout_macro_f1']:.3f}; {eff['requirements']['heldout_macro_f1']:.3f}",
-                f"Drops: {pct(custom['requirements']['heldout_minus_incountry'])}-{pct(eff['requirements']['heldout_minus_incountry'])} percentage points",
-                f"R4 all pass (max {eff['model_mb']:.1f} MB, {eff['requirements']['latency_ms']:.1f} ms)",
-                "R1 macro-F1 0.65 and R3 held-out >=0.45 fail for all",
-                f"Best in-country: EfficientNetB0 D00 F1 {test['per_class']['D00']['f1']:.3f}; weakest D20 {test['per_class']['D20']['f1']:.3f}",
-                f"Held-out precision collapses (macro P {held['macro_precision']:.3f})",
+                "**Labels:** a class bit is 1 if at least one official VOC box exists; images without a target box become all-zero negatives",
+                "**Leakage-aware split:** 16x16 average-hash (Hamming <= 8) clustering confirmed by 64x64 NCC >= 0.75; negatives matched within subsets",
+                "**Training:** Adam 1e-3, batch 32, <= 20 epochs, early stopping, ReduceLROnPlateau, dropout 0.3, photometric augmentation only (no flips)",
+                "**Thresholds:** per-class F1 grid 0.05-0.95 on validation, frozen before test and held-out evaluation",
+                "**Seeds:** primary 20241208 with replicate seeds 7 and 19 for stability",
+                "**Setup:** 8-core CPU host, TensorFlow 2.22.0 / Keras 3.16.0, 128x128 input",
+            ],
+            "note": "Same committed index and schedule for every candidate; the notebook reproduces the analysis without retraining.",
+        },
+        {
+            "kicker": "Results",
+            "title": "Model comparison and requirement outcomes",
+            "bullets": [
+                f"**Test macro-F1:** Custom CNN {custom['requirements']['macro_f1']:.3f} · MobileNetV2 {mobile['requirements']['macro_f1']:.3f} · EfficientNetB0 {eff['requirements']['macro_f1']:.3f}",
+                f"**Held-out Czech:** {custom['requirements']['heldout_macro_f1']:.3f} · {mobile['requirements']['heldout_macro_f1']:.3f} · {eff['requirements']['heldout_macro_f1']:.3f} — drops of {pct(custom['requirements']['heldout_minus_incountry'])}-{pct(eff['requirements']['heldout_minus_incountry'])} pp",
+                "**R4 pass (all):** Custom CNN 1.30 MB / 4.0 ms · MobileNetV2 9.24 MB / 15.0 ms · EfficientNetB0 16.32 MB / 21.6 ms · **R2:** MobileNetV2 0.610 and EfficientNetB0 0.540 pass; Custom CNN 0.453 fails",
+                "**R1 and R3 fail for every candidate** (best 0.624 vs 0.65 required; best held-out 0.185 vs 0.45)",
+                stability_bullet,
             ],
             "image": str(REPO_ROOT / "reports/experiments/comparison.png"),
-            "note": "Bars: in-country test vs held-out Czech macro-F1; latency on the right. Numbers from saved run metrics.",
+            "note": "Bars: in-country test vs held-out Czech macro-F1; CPU latency on the right. Numbers from saved run metrics.",
         },
         {
-            "title": "Selected EfficientNetB0: Curves and Thresholds",
+            "kicker": "Generalisation & errors",
+            "title": "Failure cases and cross-country generalisation",
             "bullets": [
-                f"Selected by frozen fallback: best R4-compliant held-out macro-F1 ({eff['requirements']['heldout_macro_f1']:.3f})",
-                f"Training: {eff['epochs_completed']} epochs, {eff['training_seconds'] / 60:.1f} min on CPU (TF 2.22.0)",
-                f"Validation-tuned thresholds: " + ", ".join(f"{k} {v:.2f}" for k, v in metrics["thresholds"].items()),
-                f"Validation macro-F1 {metrics['partitions']['val']['thresholds_tuned']['macro_f1']:.3f}; test {test['macro_f1']:.3f}",
-                f"CPU batch-1 latency {eff['requirements']['latency_ms']:.1f} ms; size {eff['model_mb']:.2f} MB",
-                rep_note,
-                "No candidate satisfies R1/R2 jointly, so fallback rule applies",
-            ],
-            "image": str(REPO_ROOT / f"reports/experiments/runs/{selection['selected_run']}/curves.png"),
-            "note": "Curves show loss, accuracy and AUC; validation loss flattens while held-out performance still collapses.",
-        },
-        {
-            "title": "Failure Cases: Six Inspected Errors",
-            "bullets": [
-                "False positives on negatives: India dirt shoulder, Czech dashboard/road edge",
-                "Marginal misses: true D20 scored 0.181 and 0.188 vs 0.20 threshold",
-                "Class confusion: Czech D10 missed (0.111); D40/D20 predicted",
-                "Extra D10 on tram rails/seams in Czech street",
-                "Explanations: texture cues, prevalence shift, viewpoint/lighting domain gap",
-                "Supports published cross-domain warnings [17], [21], [22]",
+                "**Czech precision collapse:** D00 0.268, D20 0.059, D40 0.072 — 62.1% of Czech images are negatives",
+                "**Texture false positives:** an India dirt shoulder and a Czech dashboard/road-edge scene fire damage classes at high confidence",
+                "**Marginal misses:** true D20 scored 0.181 and 0.188 against the 0.20 threshold",
+                "**Class confusion:** Czech D10 missed (0.111); D40/D20 predicted on tram-rail seams",
+                "**Reading:** in-country thresholds do not transfer — consistent with cross-domain findings [17], [21], [22]",
             ],
             "image": str(REPO_ROOT / "reports/experiments/selected_failure_cases.png"),
             "note": "True labels from official XML; predicted labels at validation-tuned thresholds.",
         },
         {
-            "title": "Conclusion, Limitations and Next Steps",
+            "kicker": "Limitations & risks",
+            "title": "Limitations, ethics and risks",
             "bullets": [
-                "Delivered: 3 Sequential candidates, fixed split/seeds, metrics/curves, failure analysis",
-                "In-country screening is promising (best macro-F1 0.624), R4 efficiency met",
-                "Held-out Czech failure (best 0.185) means not deployable across countries",
-                "Limits: 5 of 7 subsets, one held-out country, weak box-derived labels, frozen bases",
-                "No localisation, severity, cost or safety claims; CC BY-SA 4.0 applies",
-                "Next: fine-tuning/domain adaptation, broader countries, separate detection work",
-                "Team: confirm genuine contributions together; sole-committer gap flagged for instructor",
+                "**Scope:** classification only — no localisation, severity estimation, repair-cost or safety judgement",
+                "**All-zero output does not mean clean or safe:** it means none of the four classes was flagged above threshold",
+                "**Coverage:** 5 of 7 official subsets; one held-out country; no Pakistan data validation; no field deployment",
+                "**Labels and training:** weak box-derived image labels; frozen bases trained <= 20 epochs on CPU",
+                "**Bias:** performance varies by country, camera, weather and lighting; China_MotorBike ~10% with no motorcycle-specific evaluation",
+                "**Ethics:** the Gradio demo runs locally — no upload, storage or transmission; outputs are advisory only",
+                "**Licence:** RDD2022 CC BY-SA 4.0 with attribution and share-alike terms",
             ],
-            "note": "DRAFT - all numbers from saved artefacts; student review and rewrite required.",
+            "note": "Not for legal, insurance or engineering decisions without expert review.",
+        },
+        {
+            "kicker": "Conclusion",
+            "title": "Conclusion, selected model and future work",
+            "bullets": [
+                "**Selected:** EfficientNetB0 by the frozen fallback — best R4-compliant held-out macro-F1 (0.185), shortfalls reported",
+                "**In-country:** best test macro-F1 0.624 with every R4 cost limit met; **cross-country:** not supported without adaptation",
+                "**Rigorous negative result:** R1 and R3 unmet by all candidates — no threshold tuning after seeing test data",
+                "**Delivered:** committed split index, three trained candidates, metrics and curves, six failure cases, Gradio demo, this report",
+                "**Next:** fine-tuning and domain adaptation, broader country coverage, separate localisation work",
+                "**Team:** 4 members; Abbas sole committer (instructor clarification reported)",
+            ],
+            "note": "DRAFT — all numbers come from saved artefacts; student review and rewrite required.",
         },
     ]
     return slides

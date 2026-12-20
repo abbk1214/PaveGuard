@@ -21,6 +21,7 @@ from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas as pdfcanvas
 from reportlab.platypus import (
     BaseDocTemplate,
     Frame,
@@ -151,7 +152,7 @@ def parse_markdown(markdown: str) -> list:
 
         if stripped.startswith("## "):
             title = stripped[3:].strip()
-            in_references = title.lower().startswith("references")
+            in_references = "references" in title.lower()
             heading = Paragraph(inline_markup(title), H2_STYLE)
             index += 1
 
@@ -281,6 +282,16 @@ def _build_table(table_lines: list[str]) -> Table:
     return KeepTogether(table)
 
 
+def _footer(canvas: pdfcanvas.Canvas, doc: object) -> None:
+    """DRAFT marker and page number on every proposal page."""
+    canvas.saveState()
+    canvas.setFont("Times-Roman", 7.5)
+    canvas.setFillColor(colors.HexColor("#565f5a"))
+    canvas.drawString(MARGIN, 7 * mm, "PaveGuard proposal — DRAFT (student review and rewrite required)")
+    canvas.drawRightString(PAGE[0] - MARGIN, 7 * mm, f"Page {canvas.getPageNumber()}")
+    canvas.restoreState()
+
+
 def build_pdf() -> Path:
     markdown = SOURCE.read_text(encoding="utf-8")
     flowables = parse_markdown(markdown)
@@ -322,7 +333,7 @@ def build_pdf() -> Path:
         author="PaveGuard team",
         subject="Week 1 research proposal (AI335L / CS455L)",
     )
-    doc.addPageTemplates([PageTemplate(id="two-column", frames=frames)])
+    doc.addPageTemplates([PageTemplate(id="two-column", frames=frames, onPage=_footer)])
     doc.build(flowables)
     return OUTPUT
 

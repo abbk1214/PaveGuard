@@ -182,7 +182,7 @@ The executed notebooks load the committed index and saved run artefacts; trainin
 
 | Deliverable | Path | Status |
 | --- | --- | --- |
-| AI335L report (<= 8 pages, DRAFT) | `reports/submission/F2024AI046_AI335L_Report.pdf` | Draft complete (5 pages); student rewrite required |
+| AI335L report (<= 8 pages, DRAFT) | `reports/submission/F2024AI046_AI335L_Report.pdf` | Draft complete (6 pages after the 19 Dec caption/presentation sprint); student rewrite required |
 | AI335L executed notebook | `notebooks/PaveGuard_AI335L_Project.ipynb` | Executed cleanly with outputs |
 | AI335 CCP report (<= 12 pages, DRAFT) | `reports/submission/F2024AI046_CCP_AI335.pdf` | Draft complete (10 pages); student rewrite required |
 | AI335 CCP executed notebook | `reports/submission/F2024AI046_CCP_AI335.ipynb` | Executed cleanly with outputs |
@@ -200,7 +200,7 @@ Before portal submission the following **must** be resolved by the team (not fab
 
 1. **Team details:** names and registration IDs are confirmed (Abbas F2024AI046 Leader; Abdul Rafey F2024AI047; Hamza Rehan F2024AI019; Muhammad Ahmad F2024AI009). The teammates have no GitHub accounts and no verified contributions in this repository; their contribution rows must be confirmed honestly by the team.
 2. **Remote repository:** no remote is configured and no GitHub repository has been created or pushed. The proposed remote `https://github.com/abbk1214/paveguard-road-damage-detection.git` awaits explicit authorization. `GIT_LINK.txt` cannot be finalised until the repository exists and the final commit is pushed.
-3. **Genuine teammate commits:** all commits currently present are by Abbas; the course brief requires genuine commits from all four members. This cannot be satisfied honestly right now — do not fabricate commits; obtain instructor clarification or a documented exception.
+3. **Commit arrangement:** all commits currently present are by Abbas (sole developer and committer). The team reports an instructor clarification that one member may perform the implementation and make the commits, so all four members are not required to contribute commits — recorded here as user-reported approval; no written instructor evidence is held in this repository. Teammate contributions remain unverified and must be confirmed honestly.
 4. **Student authorship:** verify every number and write the final prose in the team's own words. Generated PDFs are **DRAFTs** and must not be submitted verbatim as AI-generated prose.
 5. **Final naming/package:** LeaderRegID `F2024AI046` is confirmed and used in all filenames; rebuild the ZIP at the final pushed commit and verify the snapshot matches the final commit once a real push is authorized.
 6. **Optional extensions:** download Japan/Norway subsets, fine-tune/adapt for Czech domain shift, and keep any future detection work separate from this Sequential classifier.
