@@ -79,7 +79,8 @@ src/paveguard/
   config.py, dataset_audit.py, splits.py, augmentation.py   preserved Week 1 utilities (not the Sequential deliverable)
 scripts/                 dataset fetch/extract, split/index, train, evaluate, compare,
                          export model, make data sample, build notebooks/reports
-app/app.py               Gradio demo: upload image -> Analyze Road -> classes/probabilities/time
+app/app.py               Gradio demo: upload or gallery sample -> Analyze Road -> four-class
+                         probability bars with thresholds, ground truth, measured time
 models/                  selected model.keras, thresholds, metadata, model card
 data/                    download_rdd2022.py + small classification sample (no raw dataset)
 notebooks/               executed AI335L notebook
@@ -88,7 +89,7 @@ reports/
   submission/            draft PDFs, CCP notebook, slides
   research/              protocol, literature table/matrix, references, split manifest
   experiments/           comparison + runs/<run>/ metrics/curves/failure cases
-tests/                   48 unit tests (40 preserved Week 1 + 8 classification tests)
+tests/                   65 unit tests (48 preserved Week 1/classification + 17 demo-app tests)
 requirements.txt         pinned environment
 ```
 
@@ -103,7 +104,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip check
-python -m pytest tests/ -q          # 48 tests
+python -m pytest tests/ -q          # 65 tests
 ```
 
 The pinned stack uses `tensorflow-cpu==2.22.0` and `keras==3.16.0`; on a CUDA host install the matching `tensorflow` GPU wheel instead. `reportlab==4.4.10`, `Pillow==11.3.0` and `gradio==5.49.1` are pinned to the mutually compatible versions actually used (`pip check` clean).
@@ -156,7 +157,25 @@ python scripts/predict_image.py --run reports/experiments/runs/efficientnet_b0_s
 python app/app.py              # opens local Gradio UI at http://127.0.0.1:7860
 ```
 
-The executed notebooks load the committed index and saved run artefacts; training inside the notebook is guarded by `TRAIN = False` (set `True` to retrain on a downloaded corpus). The demo was browser-tested (Firefox/Playwright): upload sample → **Analyze Road** returns D00 0.782 and D10 0.389 above thresholds, 2 of 4 classes flagged, inference time displayed; empty uploads and non-image files are rejected with clear messages; no horizontal overflow at 390 px width.
+The executed notebooks load the committed index and saved run artefacts; training inside the notebook is guarded by `TRAIN = False` (set `True` to retrain on a downloaded corpus).
+
+### The interactive demo (`python app/app.py`)
+
+One command launches the local Gradio UI at **http://127.0.0.1:7860** (press `Ctrl+C` to stop). Nothing is deployed; the server runs on this machine only.
+
+**Professor workflow:**
+
+1. Open the URL above. The header states the scope (image-level multi-label classification, four RDD2022 classes).
+2. **Choose an image** — either the **Upload** tab (JPG / PNG / WebP, up to 20 MB) or the **Sample gallery** tab (8 curated RDD2022 examples: one negative, one per class, a multi-label test image, a negative with model false positives and a held-out Czech image with all four classes). The selection appears in the preview panel.
+3. Click **Analyze Road**. Real EfficientNetB0 inference runs on the CPU (the model is loaded once at startup).
+4. **Results** shows: a summary of flagged classes (or the fixed wording *"No target damage category was flagged by the model. This does not establish that road is clean or safe."*); four probability bars with the raw probability, a dashed threshold marker and a text status badge for each of D00/D10/D20/D40; a separate ground-truth panel for gallery examples (verified annotation vs. model prediction, with an agreement note); and the measured inference time.
+5. **Clear** resets everything. The **Model information** and **Limitations and scope** panels below document the frozen thresholds, the frozen evaluation results (labelled as a research record, not live app performance) and what the demo does not do.
+
+**Troubleshooting:** if the banner "Demo unavailable" appears, the exported model files are missing or corrupt — run `python scripts/export_selected_model.py`. Unexpected errors are logged in full to the console running the app (the UI only shows a short message, never a path or traceback). If port 7860 is busy, stop the other process or edit the `launch()` call in `app/app.py`.
+
+**Hardware:** CPU-only in the pinned environment (`tensorflow-cpu==2.22.0` — no GPU device is visible to TensorFlow on this machine); about 1 GB RAM, model load ≈ 1.5 s, steady-state inference ≈ 230 ms per image (first call ≈ 320 ms including one-off tracing).
+
+**Verification of this build:** `python -m pytest tests/ -q` → 65 passed. Browser QA with Playwright (Firefox) at 1440×1000 and 390×844 → 29/29 checks: gallery select and preview, four probability rows with threshold markers and text badges, ground truth kept separate from predictions, upload workflow, invalid upload rejected with a friendly message (no bars, no error toast, no filesystem paths), Clear, 3 consecutive re-inferences, no page or console errors, and no horizontal overflow at either viewport. App probabilities for the difficult gallery images match the recorded `failure_cases.json` values to within 0.0055. Details: `app/README.md`.
 
 ---
 
