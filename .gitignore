@@ -47,6 +47,9 @@ reports/**/*.pdf
 # submission ZIP packages are prepared locally and not committed.
 !reports/submission/*.pdf
 reports/submission/*.zip
+# Same rule for the CCP deliverables package: the .pptx and manifest are
+# committed, the 9.4 MB ZIP is rebuilt with scripts/build_ccp_deliverables_zip.py.
+deliverables/*.zip
 
 # --- Secrets ---
 .env

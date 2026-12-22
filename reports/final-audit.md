@@ -6,6 +6,7 @@
 **Pre-audit Git state:** branch `main`, HEAD `45e83f7198311b02b5f2a745014b7c213d31fbac`, 11 commits, clean tree, **no remote configured**.
 **Sprint Git state (19 Dec 2026):** branch `main`, HEAD `78caffaf45b8d47637d85c8160887dc9a00bff07`, 13 commits at sprint start; the final academic authoring & presentation sprint was committed on top as new commits only (identity Abbas; no push, no history rewrite).
 **Status:** corrections **and** the final academic authoring/presentation sprint applied and verified; **submission remains BLOCKED on remote/push authorization and student rewrite of DRAFT prose.** The former four-member commit blocker was cleared on a user-reported instructor clarification (see §D-1). Nothing has been pushed or deployed.
+**CCP deliverables addendum (23 Dec 2026):** the seven-phase deliverables sprint (presentation `.pptx`, executed end-to-end notebook, Windows/WSL + Linux launchers, validation, final ZIP) is complete and verified — see §G and `reports/ccp-deliverables-audit.md`. Git state at that sprint's start: HEAD `73627897bfca8a19b87517de1cdb5266a28759e1`, 0 modified, 0 remotes; still nothing pushed or deployed.
 
 All checks below were executed with observed output. Nothing is marked verified without evidence.
 
@@ -143,3 +144,39 @@ Statuses used: **PASS · FAIL · PARTIAL · NOT VERIFIED · BLOCKED** (plus DRAF
 **User actions still required:** see §D and the delivery report's "Next user actions".
 
 **Overall:** the project is **technically accurate, internally consistent and evidence-backed**. Remaining unmet items: pushed remote (authorization required) and student-authored final prose (DRAFT markers retained); the four-member commit concern is cleared on user-reported instructor approval.
+
+---
+
+## G. CCP deliverables addendum (23 Dec 2026)
+
+Full per-phase detail, evidence tables and the complete blocker list: `reports/ccp-deliverables-audit.md`.
+
+**Created / updated (exact sizes):**
+
+| Artefact | Path | Bytes |
+| --- | --- | ---: |
+| CCP presentation (8 slides, cap 8) | `deliverables/PaveGuard_AI335_CCP_Presentation.pptx` | 1,885,762 |
+| End-to-end notebook (48 cells, executed) | `notebooks/PaveGuard_End_to_End_Project.ipynb` | 6,985,511 |
+| Windows/WSL launcher | `run_paveguard.bat` | 7,953 |
+| Linux/WSL launcher | `run_paveguard.sh` | 4,196 |
+| Final deliverables ZIP | `deliverables/PaveGuard_CCP_Final_Deliverables.zip` | 9,354,766 |
+| Generated manifest (sizes + SHA-256 + validation) | `deliverables/MANIFEST.md` | 4,962 |
+| PPTX builder + preview renderer | `scripts/build_ccp_pptx.py` | 20,481 |
+| Notebook generator (`--execute`) | `scripts/build_end_to_end_notebook.py` | 39,711 |
+| PPTX validator | `scripts/qa_pptx.py` | 6,698 |
+| ZIP builder + verifier | `scripts/build_ccp_deliverables_zip.py` | 10,903 |
+| Launcher docs (setup/usage/config/troubleshooting) | `README.md` | 24,721 |
+| Deliverables audit (this sprint's full report) | `reports/ccp-deliverables-audit.md` | — |
+
+**Verification summary (observed output):**
+
+* Slide count **8** (official ≤8); `scripts/qa_pptx.py` **11/11 PASS**; all 8 slides rendered to PNG and individually inspected (2 preview defects found and fixed).
+* Notebook: **48 cells = 24 markdown + 24 code**; **executed 24/24 code cells with 0 errors**, 50 outputs; **unexecuted cells: 0**; expensive branches skipped only by design flags (`TRAIN`, near-dup re-hash, full batch, re-tune, Gradio launch — each recorded with its flag and reason in the audit).
+* Tests: `pytest tests/ -q` → **65 passed, 2 warnings** (14.37 s; also 65 passed inside the notebook); `py_compile app/app.py` → OK; `pip check` → clean.
+* QA evidence: PPTX **11/11**; Playwright/Firefox on the launcher-started server **29/29** (desktop + mobile, no console/page errors, no overflow); launcher CLI matrix — sh exits 0/2/3/4, bat (real `cmd.exe`) exits 0/0/4/5/5/2; **both launchers produced a live HTTP 200**.
+* Frozen artefacts unchanged: `models/model.keras` SHA-256 `f5b3032121173c5d0cdaf1a72f85e95478abb09b5e2fd76005f070921d93fb93`; thresholds D00 0.50 / D10 0.30 / D20 0.20 / D40 0.25; `git status` shows no model, experiment, source or test change.
+* ZIP integrity: **SHA-256 `3df46438e9864ab79c53c6f7570795563c72cfbfb8ad6c7c1dbb1f3097a742b6`**, 8 entries (11,710,428 B uncompressed), `unzip -t` → *No errors detected*, `zipfile.testzip()` → `None`, exclusion assertions passed, extracted copy re-opened (pptx 8 slides, ipynb 48 cells).
+
+**Blockers unchanged plus two new:** remote/push authorization; student rewrite of DRAFT prose; **official deadline (21 Dec 2026) has passed** (late-submission handling is an instructor decision); **one manual Windows double-click run of `run_paveguard.bat`** (logic and a live server start verified via `cmd.exe` under WSL interop; the normal-console `start`/browser UX not observable from this environment).
+
+**Not done, by rule:** no push, no deploy, no destructive cleanup, no system package install, no change to frozen model/thresholds/preprocessing/experiment results, no fabricated metric or citation.

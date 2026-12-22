@@ -1,14 +1,14 @@
 # PaveGuard execution status
 
-**Last updated:** 19 Dec 2026 (final academic authoring & presentation sprint complete)
-**Deadline:** 21 Dec 2026, 11:59 PM
+**Last updated:** 23 Dec 2026 (CCP deliverables sprint complete)
+**Deadline:** 21 Dec 2026, 11:59 PM (passed — see Blockers)
 **Rule:** planned work is never marked complete; every claim below links to a committed/prepared file or observed command output.
 
 ---
 
 ## Current phase
 
-Core experiments, evaluation, selected-model export, demo, notebooks, reports/slides drafts, README/compliance docs and ZIP preparation are complete. Remaining work is **blocked on teammate details, remote authorization and student review/rewrite** — see Blockers.
+All CCP deliverables now exist and are validated: presentation `.pptx` (8 slides, QA 11/11), executed end-to-end notebook (48 cells, 24/24 code cells run, 0 errors), Windows and Linux launchers (12 CLI cases + live HTTP 200), final ZIP (`testzip()` None, SHA-256 recorded), and audit reports. Remaining work is **blocked on teammate details, remote authorization, student review/rewrite and one manual Windows launcher check** — see Blockers.
 
 ## Completed before this phase (Week 1, committed locally, 6 commits)
 
@@ -89,13 +89,28 @@ All four deliverables were re-authored/polished from repository evidence and re-
 * **Literature wording in the CCP report:** §2 Related Work now states the evidence base with the approved wording ("26 scholarly literature entries, including at least 21 conservative qualifying research papers"), notes the three outside-window foundational references, and states that no paper PDFs are bundled.
 * **Verification re-run (19 Dec, sprint):** `pytest tests/ -q` → **48 passed, 1 warning**; `py_compile` on changed scripts → OK; `pip check` → clean; notebooks rebuilt with `--execute` → **23 cells each, 33 outputs, 0 errors**; PDFs → **CCP 10 pp (≤12), AI335L 6 pp (≤8), slides 8 (≤8), proposal 2 pp (≤2)**; DRAFT on every page of all four; full roster + 4 registration IDs in all; all frozen numbers present in reports/slides; captions Table 1–10 / 1–6 present; R1–R4 present; 0 suspicious glyphs; visual QA by rasterising pages/slides with `pypdfium2` (no overflow, no clipping, no mid-token wraps, charts render correctly).
 
+## CCP deliverables sprint (22–23 Dec 2026)
+
+Full detail with per-phase evidence: `reports/ccp-deliverables-audit.md`.
+
+* **Phase 1 — audit:** baseline recorded (branch `main`, HEAD `7362789`, 0 modified, **0 remotes**); official `AI335_CCP_Requirements.pdf` read in full (≤8 slides hard cap, 5 rubric criteria, IEEE ≥8 refs); existing deliverables inventoried; `python-pptx==1.0.2` installed into `.venv` only (no system packages).
+* **Phase 2 — presentation:** `deliverables/PaveGuard_AI335_CCP_Presentation.pptx` — **8 slides** (cap 8), 1,885,762 B, content reused from `build_reports.build_slides()` + objectives/preprocessing/references additions; **`scripts/qa_pptx.py` → 11/11 PASS**; all 8 slides rendered to PNG and inspected (2 preview defects found and fixed: colour loss at word-wrap, top-heavy body).
+* **Phase 3 — notebook:** `notebooks/PaveGuard_End_to_End_Project.ipynb` — **48 cells (24 md + 24 code), 6,985,511 B**, sections 1–23 sequential; **executed: 24/24 code cells, 0 errors, 50 outputs** (unexecuted: 0; expensive branches skipped by flags — `TRAIN`, near-dup re-hash, full batch, re-tune, Gradio launch — tabled in the audit); real pytest run inside the notebook **65 passed**; frozen bilinear preprocessing asserted from source; thresholds asserted equal across all three records; model SHA-256 re-verified.
+* **Phase 4 — launchers:** `run_paveguard.sh` (4,196 B) and `run_paveguard.bat` (7,953 B). `bash -n` + 7 sh cases (exits 0/2/3/4) + **live start HTTP 200**; `.bat` executed with the real `cmd.exe` through WSL interop — 6 cases (exits 0/0/4/5/5/2) + **live start HTTP 200**. Four real bugs found and fixed during testing (cmd paren/redirect parsing, `/mnt/C` case sensitivity, **`wsl.exe` returning `-1` which `if errorlevel 1` cannot catch**). Setup/usage/config/exit-codes/troubleshooting documented in README + `--help`.
+* **Phase 5 — validation:** `pytest -q` → **65 passed, 2 warnings**; `py_compile app/app.py` → OK; `pip check` → clean; notebook/PPTX/launcher re-validations all pass; model SHA-256 `f5b303…93fb93` and thresholds **unchanged**; `git status` shows no experiment/model/source changes; **Playwright/Firefox browser QA on the launcher-started server → 29/29 passed** (no console/page errors, no overflow at 1440 and 390).
+* **Phase 6 — packaging:** `deliverables/PaveGuard_CCP_Final_Deliverables.zip` — **9,354,766 B, 8 entries**, SHA-256 `3df46438e9864ab79c53c6f7570795563c72cfbfb8ad6c7c1dbb1f3097a742b6`; `unzip -t` → no errors, `zipfile.testzip()` → `None`, exclusion assertions passed (no `.venv`/`.git`/`data/raw`/caches/duplicates), extracted copy re-opened (pptx 8 slides, ipynb 48 cells); `deliverables/MANIFEST.md` generated with computed sizes/hashes.
+* **Phase 7 — reports:** `reports/ccp-deliverables-audit.md` created; this file and `reports/final-audit.md` appended.
+* **Preservation:** no change to `models/`, `reports/experiments/`, `src/`, `app/`, `tests/`, `requirements.txt`, `data/`; no push, no deploy, no system package install, no fabricated metric or citation.
+
 ## Not completed / blocked
 
+0. **Deadline passed:** the official CCP deadline was 21 Dec 2026 11:59 PM and the requirements PDF states no late submission; these deliverables were completed 22–23 Dec 2026 as instructed. Late-submission handling is a team/instructor decision — recorded, not acted on.
 1. **Team details:** names/IDs confirmed (Abbas F2024AI046 Leader; Abdul Rafey F2024AI047; Hamza Rehan F2024AI019; Muhammad Ahmad F2024AI009); teammates have no GitHub accounts. Their contribution rows must be confirmed honestly by the team. Needed only if the instructor requires an instructor GitHub handle for access.
 2. **Remote repository:** authorization to create/push GitHub repository (`https://github.com/abbk1214/paveguard-road-damage-detection.git` proposed, not authorized/created); final `GIT_LINK.txt` URL + final commit ID and matching snapshot must be regenerated after push. Private repo requires adding instructor as collaborator (handle unknown).
 3. **Commit arrangement (cleared, user-reported):** only Abbas-authored commits exist; the team reports the instructor confirmed one member may perform the implementation and make the commits. Recorded as user-reported approval — no written instructor evidence held; never fabricate commits regardless.
 4. **Student review/rewrite:** all reports, slides, notebook prose and README drafts must be checked and rewritten in the team's own words; every number verified. Do not submit AI-generated prose as-is.
 5. **Optional:** Japan/Norway subsets, domain adaptation/fine-tuning, separate compliant detector work (not required for current classification scope).
+6. **One manual Windows check:** `run_paveguard.bat` logic, all exit codes and a live server start were verified through `cmd.exe` under WSL interop (HTTP 200), but the interop session blocks on `start` where a normal console returns immediately — the new-window + browser-open UX needs one double-click confirmation on the student's Windows machine (`PAVEGUARD_NO_BROWSER=1` available while checking).
 
 ## Evidence index
 
@@ -110,5 +125,8 @@ All four deliverables were re-authored/polished from repository evidence and re-
 | Sample + downloader | `data/samples/classification/`, `data/download_rdd2022.py` |
 | Literature evidence | `reports/research/literature-*`, `verified-references.md` |
 | Draft reports/slides/notebooks | `reports/submission/F2024AI046_*`, `notebooks/PaveGuard_AI335L_Project.ipynb` |
+| CCP deliverables (22–23 Dec) | `deliverables/PaveGuard_AI335_CCP_Presentation.pptx` (8 slides), `notebooks/PaveGuard_End_to_End_Project.ipynb` (48 cells, executed), `run_paveguard.bat`, `run_paveguard.sh`, `deliverables/PaveGuard_CCP_Final_Deliverables.zip` (SHA-256 `3df46438…a742b6`), `deliverables/MANIFEST.md` |
+| CCP deliverables builders/QA | `scripts/build_ccp_pptx.py`, `scripts/build_end_to_end_notebook.py`, `scripts/qa_pptx.py`, `scripts/build_ccp_deliverables_zip.py` |
+| CCP deliverables audit | `reports/ccp-deliverables-audit.md` |
 | Compliance / audit | `reports/compliance-matrix.md`, `reports/execution-status.md`, `reports/final-audit.md` |
 | App | `app/app.py`, `app/README.md` |

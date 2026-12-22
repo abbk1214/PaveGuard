@@ -163,6 +163,52 @@ The executed notebooks load the committed index and saved run artefacts; trainin
 
 One command launches the local Gradio UI at **http://127.0.0.1:7860** (press `Ctrl+C` to stop). Nothing is deployed; the server runs on this machine only.
 
+#### One-click launchers (Windows/WSL and Linux)
+
+Two launchers validate the environment first and start the demo with useful, specific errors instead of a traceback:
+
+| File | Runs on | What it does |
+| --- | --- | --- |
+| `run_paveguard.sh` | Linux / WSL | validates the project directory, `.venv/bin/python`, `models/model.keras`, `models/thresholds.json` and `app/app.py`, checks that `gradio`/`tensorflow`/`PIL` import, then `exec`s the app (the app's exit code is preserved) |
+| `run_paveguard.bat` | Windows | validates `wsl.exe` and the configured distro, resolves the project path inside WSL (derived from the `.bat`, or from `PAVEGUARD_PROJECT_DIR`), then starts `run_paveguard.sh` in its own WSL window, waits for port 7860 and opens `http://127.0.0.1:7860` |
+
+**Setup (once):** the virtual environment and pinned dependencies must exist — `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` — and the committed model files must be present in `models/`.
+
+**Usage:**
+
+```bash
+# Linux / WSL
+./run_paveguard.sh            # validate + start (http://127.0.0.1:7860)
+./run_paveguard.sh --check    # validate only, start nothing
+```
+
+```bat
+:: Windows (double-click or from cmd)
+run_paveguard.bat             :: validate + start in a WSL window + open the browser
+run_paveguard.bat --check     :: validate only
+run_paveguard.bat --help      :: show configuration
+```
+
+**Configuration (all optional, environment variables):**
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PAVEGUARD_PROJECT_DIR` | derived from the launcher's own location | project path — a filesystem path for the `.sh`, a WSL path such as `/mnt/c/Projects/DLLPRO` for the `.bat` |
+| `PAVEGUARD_WSL_DISTRO` | WSL's default distro | which WSL distro to use (`.bat` only) |
+| `PAVEGUARD_NO_BROWSER` | unset | set to `1` to skip opening the browser (`.bat` only) |
+
+**Exit codes:** `0` success · `2` bad arguments / path derivation · `3` virtual environment (`.sh`) or WSL (`.bat`) missing · `4` model artefacts (`.sh`) or distro (`.bat`) missing · `5` broken Python environment (`.sh`) / project path not found in WSL (`.bat`) · `6` `app/app.py` missing · `7` `wsl.exe` could not run the launcher. The `.sh` launcher `exec`s the app, so the app's own exit code is passed through unchanged.
+
+**Troubleshooting:**
+- *`.sh`: "virtual environment missing"* — create it with the setup command above.
+- *`.sh`: "frozen model artefact missing"* — restore `models/` from the repository, or rebuild with `python scripts/export_selected_model.py`.
+- *`.sh`: "Python environment is missing required packages"* — `.venv/bin/pip install -r requirements.txt`.
+- *`.bat`: "cannot derive a WSL path"* — the file was launched from a UNC/WSL location; set `PAVEGUARD_PROJECT_DIR=/mnt/c/path/to/DLLPRO`.
+- *`.bat`: "project directory does not exist inside WSL"* — the Windows folder is not reachable from WSL at that mount point; set `PAVEGUARD_PROJECT_DIR` explicitly (run `wsl` then `ls /mnt/c/...` to find the right path).
+- *`.bat`: "no default WSL distro"* — install one with `wsl --install`, or set `PAVEGUARD_WSL_DISTRO`.
+- *browser opens but the page is not ready yet* — the server loads the model once at startup (≈2 s after WSL starts); refresh the page.
+- *port 7860 already in use* — stop the other process, or use `PAVEGUARD_NO_BROWSER=1` while you investigate in the server window.
+
 **Professor workflow:**
 
 1. Open the URL above. The header states the scope (image-level multi-label classification, four RDD2022 classes).
