@@ -21,8 +21,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +40,18 @@ from paveguard.classification.predict import (  # noqa: E402
     load_saved_model,
     preprocess_image_bytes,
     predict_array,
+)
+from paveguard.field.export import rows_to_csv, rows_to_geojson  # noqa: E402
+from paveguard.field.geo import (  # noqa: E402
+    GPS_SOURCE_DEVICE,
+    GPS_SOURCE_MANUAL,
+    GeoError,
+    parse_observed_at,
+    validate_location,
+)
+from paveguard.field.store import (  # noqa: E402
+    VERIFICATION_STATUSES,
+    ObservationStore,
 )
 
 logger = logging.getLogger("paveguard.demo")
@@ -547,6 +561,512 @@ def clear_all() -> tuple[Any, ...]:
 
 
 # ---------------------------------------------------------------------------
+# Field log: GPS-tagged observation workflow (new MVP layer)
+#
+# Everything below is additive: the Baseline V1 classifier, thresholds
+# and the original demo above are untouched. Coordinates come only from
+# explicit input (manual entry or the browser fix) — never invented.
+# ---------------------------------------------------------------------------
+
+
+def _store() -> ObservationStore:
+    """Fresh store handle; DB path resolved per call (``PAVEGUARD_DB``)."""
+    return ObservationStore()
+
+
+_DETAIL_PLACEHOLDER = (
+    "Select an observation above to inspect its stored evidence "
+    "(image, probabilities, coordinates, timestamps)."
+)
+
+
+def _device_position(device_coords: str | None) -> tuple[float, float] | None:
+    """Parse the ``lat, lon`` string filled by the geolocation button."""
+    if not device_coords or "," not in str(device_coords):
+        return None
+    lat_raw, _, lon_raw = str(device_coords).partition(",")
+    try:
+        return float(lat_raw.strip()), float(lon_raw.strip())
+    except ValueError:
+        return None
+
+
+def field_on_upload(file_path: str | None) -> tuple[Any, str | None, str]:
+    """Validate a field-log upload: (staged reset, preview, status)."""
+    if not file_path:
+        return (
+            None,
+            None,
+            "Upload a road photograph, then select "
+            "**Analyze (Baseline V1)**.",
+        )
+    path = Path(file_path)
+    try:
+        size = path.stat().st_size if path.is_file() else -1
+    except OSError:
+        size = -1
+    if size <= 0:
+        return None, None, "**Invalid input:** the uploaded file is empty."
+    if size > MAX_UPLOAD_BYTES:
+        return (
+            None,
+            None,
+            "**Invalid input:** file is larger than "
+            f"{MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+        )
+    try:
+        with PILImage.open(path) as probe:
+            probe.verify()
+    except Exception:
+        return (
+            None,
+            None,
+            "**Invalid input:** this file is not a readable image. "
+            "Upload a JPG, PNG or WebP photograph.",
+        )
+    return (
+        None,
+        str(path),
+        f"**Ready:** `{path.name}` — select **Analyze (Baseline V1)**, "
+        "then enter the location and save.",
+    )
+
+
+def field_analyze(file_path: str | None) -> tuple[Any, str, str, str]:
+    """Run Baseline V1 on the field-log image and stage the evidence.
+
+    Returns (staged state, status, summary, probability bars) — the
+    same frozen inference path as the classify tab.
+    """
+    if not file_path:
+        return (
+            None,
+            "**No image selected.** Upload a photograph first.",
+            "",
+            "",
+        )
+    path = Path(file_path)
+    try:
+        payload = path.read_bytes()
+    except OSError:
+        return (
+            None,
+            "**Invalid input:** the uploaded file could not be read.",
+            "",
+            "",
+        )
+    if not payload:
+        return None, "**Invalid input:** the uploaded file is empty.", "", ""
+    if len(payload) > MAX_UPLOAD_BYTES:
+        return (
+            None,
+            "**Invalid input:** file is larger than "
+            f"{MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+            "",
+            "",
+        )
+    try:
+        model, thresholds, metadata = load_bundle()
+    except RuntimeError as error:
+        return None, f"**Demo unavailable:** {error}", "", ""
+
+    start = time.perf_counter()
+    try:
+        batch = preprocess_image_bytes(payload, image_size=IMAGE_SIZE)
+        result = predict_array(model, batch, thresholds)
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+    except ValueError:
+        return (
+            None,
+            "**Invalid input:** this file is not a readable image. "
+            "Upload a JPG, PNG or WebP photograph.",
+            "",
+            "",
+        )
+    except Exception:
+        logger.exception("Field-log inference failed for %s", path.name)
+        return (
+            None,
+            "**Could not analyse the image:** technical details were "
+            "written to the console running the app.",
+            "",
+            "",
+        )
+
+    staged = {
+        "path": str(path),
+        "result": result,
+        "elapsed_ms": elapsed_ms,
+        "model_version": (
+            f"baseline-v1:{metadata.get('selected_run', 'unknown')}"
+        ),
+    }
+    summary, bars, _, _ = format_outputs(result, elapsed_ms, metadata, None)
+    status = (
+        f"**Analyzed:** `{path.name}` in {elapsed_ms:.0f} ms — enter the "
+        "location and select **Save observation**."
+    )
+    return staged, status, summary, bars
+
+
+def field_save(
+    staged: dict[str, Any] | None,
+    latitude: str | None,
+    longitude: str | None,
+    observed_at: str | None,
+    notes: str | None,
+    verification: str | None,
+    device_coords: str | None,
+    device_accuracy: str | None,
+    allow_duplicate: bool,
+) -> str:
+    """Validate input and persist one observation. Returns a status md."""
+    if not staged or not staged.get("path"):
+        return (
+            "**Nothing to save.** Upload an image and select "
+            "**Analyze (Baseline V1)** first."
+        )
+
+    # 1. Timestamp (required, validated, never silently invented).
+    try:
+        observed = parse_observed_at(observed_at)
+    except GeoError as error:
+        return f"**Timestamp problem:** {error}"
+
+    # 2. Location + source. The source is ``device`` only when the typed
+    #    coordinates still match the browser fix; any manual edit makes
+    #    it ``manual``. Both blank = saved without a position.
+    device = _device_position(device_coords)
+    source = GPS_SOURCE_MANUAL
+    if device is not None:
+        try:
+            entered = validate_location(
+                latitude, longitude, GPS_SOURCE_MANUAL
+            )
+        except GeoError:
+            entered = None
+        if (
+            entered is not None
+            and abs(entered.latitude - device[0]) <= 1e-6
+            and abs(entered.longitude - device[1]) <= 1e-6
+        ):
+            source = GPS_SOURCE_DEVICE
+    try:
+        location = validate_location(latitude, longitude, source)
+    except GeoError as error:
+        return f"**Location problem:** {error}"
+
+    accuracy: float | None = None
+    if location is not None and location.source == GPS_SOURCE_DEVICE:
+        try:
+            accuracy = float(str(device_accuracy).strip())
+        except (TypeError, ValueError):
+            accuracy = None
+
+    # 3. Image evidence: content-addressed copy, no blobs in the DB.
+    path = Path(staged["path"])
+    try:
+        payload = path.read_bytes()
+    except OSError:
+        return (
+            "**Invalid input:** the staged image could no longer be "
+            "read — upload it again."
+        )
+    try:
+        image_ref, sha256 = _store().save_image(payload, path.name)
+    except ValueError as error:
+        return f"**Storage problem:** {error}"
+
+    # 4. Persist (parameterised SQL inside the store).
+    result = staged["result"]
+    try:
+        outcome = _store().add(
+            image_ref=image_ref,
+            image_sha256=sha256,
+            predicted_classes=list(result["predicted_classes"]),
+            probabilities={
+                key: float(value) for key, value in result["probabilities"].items()
+            },
+            thresholds={
+                key: float(value) for key, value in result["thresholds"].items()
+            },
+            model_version=str(staged.get("model_version", "baseline-v1")),
+            inference_ms=float(staged.get("elapsed_ms") or 0.0) or None,
+            observed_at=observed,
+            latitude=None if location is None else location.latitude,
+            longitude=None if location is None else location.longitude,
+            gps_source=None if location is None else location.source,
+            gps_accuracy_m=accuracy,
+            notes=(notes or "").strip() or None,
+            verification_status=(
+                verification
+                if verification in VERIFICATION_STATUSES
+                else "unverified"
+            ),
+            allow_duplicate=bool(allow_duplicate),
+        )
+    except ValueError as error:
+        return f"**Could not save:** {error}"
+    except Exception:
+        logger.exception("Failed to persist observation")
+        return (
+            "**Could not save:** a database error occurred — see the "
+            "console running the app."
+        )
+
+    if outcome.is_duplicate:
+        return (
+            f"**Duplicate suppressed:** this image was already saved as "
+            f"observation **#{outcome.duplicate_of}** within the last "
+            "10 minutes. Tick *Allow duplicate* to save it again."
+        )
+    if location is None:
+        location_text = "no GPS (saved without a position)"
+    else:
+        location_text = (
+            f"{location.latitude:g}, {location.longitude:g} "
+            f"({location.source})"
+        )
+    flagged = ", ".join(result["predicted_classes"]) or "none flagged"
+    return (
+        f"<div class='pg-save-ok'>**Saved observation "
+        f"#{outcome.observation_id}** — observed {observed.replace('T', ' ')} · "
+        f"{location_text} · flagged: {flagged}. Open the "
+        "**Map &amp; reports** tab to view it.</div>"
+    )
+
+
+def _report_label(row: dict[str, Any]) -> str:
+    classes = (
+        ", ".join(row["predicted_classes"])
+        if row["predicted_classes"]
+        else "no class flagged"
+    )
+    gps = (
+        f"{row['gps_source']} GPS"
+        if row["latitude"] is not None
+        else "no GPS"
+    )
+    stamp = str(row["observed_at"]).replace("T", " ")
+    return f"#{row['id']} · {stamp} · {classes} · {gps}"
+
+
+def _map_html(rows: list[dict[str, Any]]) -> str:
+    """Map container carrying real saved coordinates as data attributes.
+
+    A MutationObserver in the page head renders the Leaflet map (or an
+    honest text fallback when the map library is unavailable) — inline
+    ``<script>`` execution from ``gr.HTML`` is never relied upon.
+    """
+    features = json.loads(rows_to_geojson(rows))["features"]
+    located = sum(1 for feature in features if feature["geometry"])
+    payload = (
+        json.dumps(features, ensure_ascii=False)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace('"', "&quot;")
+    )
+    if not features:
+        note = (
+            "<div class='pg-map-empty'>No observations yet — save one in "
+            "the <strong>Field log</strong> tab.</div>"
+        )
+    elif not located:
+        note = (
+            "<div class='pg-map-empty'>Saved observations have no GPS "
+            "coordinates — enter latitude and longitude when saving to "
+            "place them on the map.</div>"
+        )
+    else:
+        note = ""
+    legend = (
+        f"<div class='pg-legend'>{located} of {len(features)} observation(s) "
+        "have coordinates. Markers show saved observations only — "
+        "nothing is fabricated.</div>"
+    )
+    return (
+        f'<div class="pg-mapbox" data-features="{payload}"></div>'
+        + note
+        + legend
+    )
+
+
+def reports_refresh(
+    category: str | None,
+    date_from: str | None,
+    date_to: str | None,
+) -> tuple[str, str, Any, Any, str, Any]:
+    """Apply filters and refresh map, count, list and detail panel."""
+    cat = None if not category or category == "all" else str(category)
+    start = str(date_from).strip() if date_from else ""
+    end = str(date_to).strip() if date_to else ""
+    try:
+        rows = _store().list(
+            category=cat,
+            date_from=start or None,
+            date_to=end or None,
+        )
+    except ValueError as error:
+        return (
+            _map_html([]),
+            f"**Filter problem:** {error}",
+            gr.update(),
+            None,
+            _DETAIL_PLACEHOLDER,
+            gr.update(),
+        )
+    labels = [_report_label(row) for row in rows]
+    if rows:
+        count_md = f"**{len(rows)} observation(s)** match the current filters."
+    else:
+        count_md = (
+            "**No observations match.** Save one in the Field log tab, "
+            "or widen the filters."
+        )
+    return (
+        _map_html(rows),
+        count_md,
+        gr.update(choices=labels, value=None),
+        None,
+        _DETAIL_PLACEHOLDER,
+        gr.update(value="unverified"),
+    )
+
+
+def report_detail(choice: str | None) -> tuple[str | None, str, Any]:
+    """Load one observation's stored evidence into the detail panel."""
+    if not choice:
+        return None, _DETAIL_PLACEHOLDER, gr.update(value="unverified")
+    match = re.match(r"#(\d+)", str(choice))
+    if not match:
+        return None, "**Invalid selection.**", gr.update()
+    row = _store().get(int(match.group(1)))
+    if row is None:
+        return (
+            None,
+            "**Observation not found** — it may have been deleted.",
+            gr.update(value="unverified"),
+        )
+
+    image_path = _store().resolve_image_ref(row["image_ref"])
+    image_value = str(image_path) if image_path.is_file() else None
+
+    if row["latitude"] is None:
+        location_text = "not recorded (saved without GPS)"
+    else:
+        location_text = (
+            f"{row['latitude']:.6f}, {row['longitude']:.6f} "
+            f"({row['gps_source']})"
+        )
+        if row.get("gps_accuracy_m"):
+            location_text += f" ± {row['gps_accuracy_m']:.1f} m"
+
+    probability_lines = [
+        f"- **{name}** — p = {row['probabilities'][name]:.3f}, "
+        f"threshold {row['thresholds'][name]:.2f} → "
+        + (
+            "**flagged**"
+            if name in row["predicted_classes"]
+            else "not flagged"
+        )
+        for name in CLASSES
+    ]
+    detail_lines = [
+        f"**Observation #{row['id']}** · status: "
+        f"**{row['verification_status']}**",
+        "",
+        f"- **Observed:** {str(row['observed_at']).replace('T', ' ')}",
+        f"- **Saved:** {str(row['created_at']).replace('T', ' ')}",
+        f"- **Location:** {location_text}",
+        "- **Flagged:** "
+        + (", ".join(row["predicted_classes"]) or "none"),
+        f"- **Model:** {row['model_version']}"
+        + (
+            f" · inference {row['inference_ms']:.0f} ms"
+            if row.get("inference_ms")
+            else ""
+        ),
+        f"- **Image:** `{row['image_ref']}`",
+    ]
+    if row.get("notes"):
+        detail_lines.append(f"- **Notes:** {row['notes']}")
+    detail_lines.append("")
+    detail_lines.append("**Probabilities vs frozen thresholds**")
+    detail_lines.extend(probability_lines)
+    detail_lines.append("")
+    detail_lines.append(
+        "_Image-level multi-label classification (Baseline V1) — no "
+        "bounding boxes, severity or safety assessment._"
+    )
+    if image_value is None:
+        detail_lines.append("")
+        detail_lines.append(
+            "**Image file missing on disk** — the record is intact but "
+            "the evidence file could not be found."
+        )
+    return image_value, "\n".join(detail_lines), gr.update(
+        value=row["verification_status"]
+    )
+
+
+def report_set_verification(choice: str | None, status: str | None) -> str:
+    """Update the verification status of the selected observation."""
+    if not choice:
+        return "**Select an observation first.**"
+    match = re.match(r"#(\d+)", str(choice))
+    if not match:
+        return "**Invalid selection.**"
+    obs_id = int(match.group(1))
+    try:
+        updated = _store().set_verification(obs_id, str(status))
+    except ValueError as error:
+        return f"**Could not update:** {error}"
+    if not updated:
+        return "**Observation not found.**"
+    return f"**Observation #{obs_id}** marked **{status}**."
+
+
+def _export_file(
+    fmt: str, category: str | None, date_from: str | None, date_to: str | None
+) -> str:
+    cat = None if not category or category == "all" else str(category)
+    start = str(date_from).strip() if date_from else ""
+    end = str(date_to).strip() if date_to else ""
+    rows = _store().list(
+        category=cat, date_from=start or None, date_to=end or None
+    )
+    # Exports sit beside the database (respects PAVEGUARD_DB in tests).
+    export_dir = Path(_store().db_path).parent / "exports"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    if fmt == "GeoJSON":
+        path = export_dir / f"paveguard_observations_{stamp}.geojson"
+        path.write_text(rows_to_geojson(rows), encoding="utf-8")
+    else:
+        path = export_dir / f"paveguard_observations_{stamp}.csv"
+        path.write_text(rows_to_csv(rows), encoding="utf-8")
+    logger.info("Exported %d observation(s) to %s", len(rows), path.name)
+    return str(path)
+
+
+def export_csv(
+    category: str | None, date_from: str | None, date_to: str | None
+) -> str:
+    return _export_file("CSV", category, date_from, date_to)
+
+
+def export_geojson(
+    category: str | None, date_from: str | None, date_to: str | None
+) -> str:
+    return _export_file("GeoJSON", category, date_from, date_to)
+
+
+def field_now() -> str:
+    """Fresh timestamp for the observed-at field when the page loads."""
+    return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+
+
+# ---------------------------------------------------------------------------
 # Interface
 # ---------------------------------------------------------------------------
 
@@ -569,6 +1089,19 @@ _CSS = """
 .pg-badge { padding:1px 8px; border-radius:10px; font-size:11.5px; }
 .pg-error { border-left:4px solid #a88965; padding:6px 10px;
             background:#faf8f3; }
+.pg-mapbox { height:420px; border:1px solid #dcd7cd; border-radius:6px;
+             background:#f2efe8; z-index:0; }
+.pg-map-empty { padding:10px 12px; margin-top:6px; font-size:13.5px;
+                color:#292e2c; background:#faf8f3;
+                border:1px dashed #dcd7cd; border-radius:6px; }
+.pg-map-fallback { padding:8px 2px; font-size:13px; color:#292e2c; }
+.pg-geo-btn { padding:8px 14px; border:1px solid #253c35; border-radius:6px;
+              background:#253c35; color:#ffffff; font-size:13.5px;
+              cursor:pointer; }
+.pg-geo-btn:hover { background:#2f4c43; }
+.pg-geo-btn:focus-visible { outline:2px solid #a88965; outline-offset:2px; }
+.pg-save-ok { border-left:4px solid #253c35; padding:6px 10px;
+              background:#f3f6f2; }
 """
 
 _PLACEHOLDER = (
@@ -576,6 +1109,152 @@ _PLACEHOLDER = (
     "**Analyze Road** to see the four-class probabilities, threshold "
     "decisions and measured inference time."
 )
+
+# Page-head scripts: browser geolocation for the field log and the
+# observation map renderer. The map uses Leaflet from a pinned CDN when
+# online and degrades to an honest text list of coordinates when the
+# library cannot load (no fake tiles, no fabricated markers).
+_HEAD_HTML = """
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script>
+(function () {
+  // --- browser geolocation (field log tab) -----------------------------
+  function pgField(id) {
+    var host = document.getElementById(id);
+    if (!host) { return null; }
+    return host.querySelector('textarea, input') || host;
+  }
+  function pgSet(id, value) {
+    var field = pgField(id);
+    if (!field) { return false; }
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+  window.pgUseDeviceLocation = function () {
+    var status = document.getElementById('pg-geo-status');
+    if (!status) { return; }
+    if (!navigator.geolocation) {
+      status.textContent = ' Geolocation is not supported here - enter coordinates manually.';
+      return;
+    }
+    status.textContent = ' Locating...';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = Number(pos.coords.latitude).toFixed(6);
+      var lon = Number(pos.coords.longitude).toFixed(6);
+      var okLat = pgSet('pg-lat', lat);
+      var okLon = pgSet('pg-lon', lon);
+      pgSet('pg-device-coords', lat + ', ' + lon);
+      pgSet('pg-device-acc',
+            (typeof pos.coords.accuracy === 'number')
+              ? pos.coords.accuracy.toFixed(1) : '');
+      status.textContent = (okLat && okLon)
+        ? ' Device location filled in (GPS source: device).'
+        : ' Got a fix but could not fill the form - please type it manually.';
+    }, function (err) {
+      status.textContent = ' Device location unavailable ('
+        + (err && err.message ? err.message : 'error')
+        + ') - enter coordinates manually.';
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  };
+
+  // --- observation map (map & reports tab) -----------------------------
+  var pgMap = null, pgMapBox = null, pgLayer = null;
+  function pgPopup(props) {
+    var wrap = document.createElement('div');
+    function line(label, value) {
+      var row = document.createElement('div');
+      var strong = document.createElement('strong');
+      strong.textContent = label + ': ';
+      row.appendChild(strong);
+      row.appendChild(document.createTextNode(String(value)));
+      wrap.appendChild(row);
+    }
+    line('Observation', '#' + props.id);
+    line('Observed', String(props.observed_at || '').replace('T', ' '));
+    var classes = props.predicted_classes || [];
+    line('Flagged', classes.length ? classes.join(', ') : 'none');
+    line('GPS source', props.gps_source || 'not recorded');
+    line('Status', props.verification_status || 'unverified');
+    return wrap;
+  }
+  function pgFallback(box, features) {
+    if (box.getAttribute('data-fallback')) { return; }
+    box.setAttribute('data-fallback', '1');
+    var list = document.createElement('div');
+    list.className = 'pg-map-fallback';
+    var head = document.createElement('div');
+    head.textContent = features.length
+      ? 'Map library unavailable (offline) - coordinates as text:'
+      : 'Map library unavailable (offline) and no observations saved yet.';
+    list.appendChild(head);
+    features.forEach(function (f) {
+      var p = f.properties || {};
+      var line = document.createElement('div');
+      line.textContent = f.geometry
+        ? '#' + p.id + ' - ' + f.geometry.coordinates[1].toFixed(5) + ', '
+          + f.geometry.coordinates[0].toFixed(5) + ' - '
+          + ((p.predicted_classes || []).join(', ') || 'no class flagged')
+        : '#' + p.id + ' - no location recorded';
+      list.appendChild(line);
+    });
+    box.appendChild(list);
+  }
+  function pgRender(box) {
+    var raw = box.getAttribute('data-features') || '[]';
+    if (box.__pgRaw === raw) { return; }
+    box.__pgRaw = raw;
+    var features;
+    try { features = JSON.parse(raw); } catch (e) { features = []; }
+    if (!window.L) { pgFallback(box, features); return; }
+    if (pgMapBox !== box) {
+      if (pgMap) { pgMap.remove(); pgMap = null; }
+      box.innerHTML = '';
+      pgMap = L.map(box, { scrollWheelZoom: true });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '(c) OpenStreetMap contributors'
+      }).addTo(pgMap);
+      pgLayer = L.layerGroup().addTo(pgMap);
+      pgMapBox = box;
+    }
+    pgLayer.clearLayers();
+    var points = [];
+    features.forEach(function (f) {
+      if (!f.geometry) { return; }
+      var p = f.properties || {};
+      var latlng = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
+      var marker = L.circleMarker(latlng, {
+        radius: 9,
+        color: '#292e2c',
+        weight: 2,
+        fillColor: p.marker_color || '#a88965',
+        fillOpacity: 0.9
+      });
+      marker.bindPopup(pgPopup(p));
+      marker.addTo(pgLayer);
+      points.push(latlng);
+    });
+    if (points.length) {
+      pgMap.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 15 });
+    } else {
+      pgMap.setView([20, 0], 2);
+    }
+  }
+  function pgRenderAll() {
+    document.querySelectorAll('.pg-mapbox').forEach(pgRender);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', pgRenderAll);
+  } else {
+    pgRenderAll();
+  }
+  new MutationObserver(pgRenderAll)
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+"""
 
 
 def build_demo() -> gr.Blocks:
@@ -592,6 +1271,7 @@ def build_demo() -> gr.Blocks:
     with gr.Blocks(
         title="PaveGuard — Road Damage Classification Demo",
         css=_CSS,
+        head=_HEAD_HTML,
         analytics_enabled=False,  # local demo: no phone-home telemetry
     ) as demo:
         gr.Markdown(
@@ -611,79 +1291,220 @@ def build_demo() -> gr.Blocks:
             "safety."
         )
 
-        if bundle_error:
-            gr.Markdown(f"<div class='pg-error'>**Demo unavailable:** {bundle_error}</div>")
+        with gr.Tabs():
+            with gr.Tab("1 · Classify (Baseline V1)"):
+                    if bundle_error:
+                        gr.Markdown(f"<div class='pg-error'>**Demo unavailable:** {bundle_error}</div>")
 
-        with gr.Row():
-            with gr.Column(scale=1):
-                gr.Markdown("### 1 · Choose an image")
-                with gr.Tabs():
-                    with gr.Tab("Upload"):
-                        file_input = gr.File(
+                    with gr.Row():
+                        with gr.Column(scale=1):
+                            gr.Markdown("### 1 · Choose an image")
+                            with gr.Tabs():
+                                with gr.Tab("Upload"):
+                                    file_input = gr.File(
+                                        label="Road photograph (JPG / PNG / WebP)",
+                                        type="filepath",
+                                    )
+                                with gr.Tab("Sample gallery"):
+                                    gallery_display = gr.Gallery(
+                                        value=[
+                                            (item["path"], item["caption"])
+                                            for item in gallery
+                                        ],
+                                        label=(
+                                            "Curated RDD2022 examples — ground truth comes "
+                                            "from the official annotations"
+                                        ),
+                                        columns=4,
+                                        height=340,
+                                        object_fit="contain",
+                                        preview=False,
+                                    )
+                            preview_image = gr.Image(
+                                type="filepath",
+                                label="Selected image preview",
+                                height=280,
+                                interactive=False,
+                            )
+                            with gr.Row():
+                                analyze_button = gr.Button(
+                                    "Analyze Road",
+                                    variant="primary",
+                                    interactive=bundle_error is None,
+                                )
+                                clear_button = gr.Button("Clear")
+                            selection_status = gr.Markdown(_PLACEHOLDER)
+                            image_path_state = gr.State(None)
+                            ground_truth_state = gr.State(None)
+
+                        with gr.Column(scale=1):
+                            gr.Markdown("### 2 · Results")
+                            summary_output = gr.Markdown("")
+                            probability_output = gr.HTML("")
+                            ground_truth_output = gr.Markdown("")
+                            info_output = gr.Markdown("")
+
+                    gr.Markdown("### Model information")
+                    gr.Markdown(
+                        model_info_markdown(metadata)
+                        if metadata
+                        else "_Model metadata unavailable._"
+                    )
+
+                    gr.Markdown("### Limitations and scope")
+                    gr.Markdown(DISCLAIMER)
+                    gr.Markdown(
+                        "**Scope statements:** image-level multi-label classification "
+                        "only — bounding boxes were used solely to derive image labels, "
+                        "not to localise damage. No GPS, severity estimation, "
+                        "repair-cost prediction or road-safety determination. No "
+                        "Pakistan-specific validation and no field deployment. The "
+                        "Gradio server runs locally only: uploads are processed in "
+                        "memory and are not stored or transmitted by this application. "
+                        "China_MotorBike imagery is about 10% of the corpus with no "
+                        "motorcycle-specific evaluation. An all-zero prediction means "
+                        "none of the four target categories was flagged — it does not "
+                        "mean the road is clean or safe."
+                    )
+
+            with gr.Tab("2 · Field log — save an observation"):
+                gr.Markdown(
+                    "Save a GPS-tagged record of a road image: "
+                    "**upload → Analyze → location → Save**. Coordinates "
+                    "come only from you or your browser — nothing is "
+                    "invented. Missing GPS is allowed and recorded as "
+                    "missing."
+                )
+                with gr.Row():
+                    with gr.Column(scale=1):
+                        field_file = gr.File(
                             label="Road photograph (JPG / PNG / WebP)",
                             type="filepath",
                         )
-                    with gr.Tab("Sample gallery"):
-                        gallery_display = gr.Gallery(
-                            value=[
-                                (item["path"], item["caption"])
-                                for item in gallery
-                            ],
-                            label=(
-                                "Curated RDD2022 examples — ground truth comes "
-                                "from the official annotations"
-                            ),
-                            columns=4,
-                            height=340,
-                            object_fit="contain",
-                            preview=False,
+                        field_preview = gr.Image(
+                            type="filepath",
+                            label="Preview",
+                            height=240,
+                            interactive=False,
                         )
-                preview_image = gr.Image(
-                    type="filepath",
-                    label="Selected image preview",
-                    height=280,
-                    interactive=False,
+                        field_analyze_btn = gr.Button(
+                            "Analyze (Baseline V1)",
+                            variant="primary",
+                            interactive=bundle_error is None,
+                        )
+                    with gr.Column(scale=1):
+                        field_status = gr.Markdown(
+                            "Upload an image, then select **Analyze "
+                            "(Baseline V1)**."
+                        )
+                        field_summary = gr.Markdown("")
+                        field_bars = gr.HTML("")
+                gr.Markdown("### Location and time")
+                with gr.Row():
+                    field_lat = gr.Textbox(
+                        label="Latitude (manual)",
+                        placeholder="e.g. 38.2494",
+                        elem_id="pg-lat",
+                    )
+                    field_lon = gr.Textbox(
+                        label="Longitude (manual)",
+                        placeholder="e.g. -122.0100",
+                        elem_id="pg-lon",
+                    )
+                    field_device_coords = gr.Textbox(
+                        label="Device fix (browser, read-only)",
+                        value="",
+                        interactive=False,
+                        elem_id="pg-device-coords",
+                    )
+                    field_device_accuracy = gr.Textbox(
+                        label="Device accuracy ± m",
+                        value="",
+                        interactive=False,
+                        elem_id="pg-device-acc",
+                    )
+                gr.HTML(
+                    "<button type='button' class='pg-geo-btn' "
+                    "onclick='pgUseDeviceLocation()'>Use device location "
+                    "(browser)</button> "
+                    "<span id='pg-geo-status' class='pg-legend'></span>"
                 )
                 with gr.Row():
-                    analyze_button = gr.Button(
-                        "Analyze Road",
-                        variant="primary",
-                        interactive=bundle_error is None,
+                    field_observed = gr.Textbox(
+                        label="Observed at (YYYY-MM-DDTHH:MM:SS)",
+                        value="",
                     )
-                    clear_button = gr.Button("Clear")
-                selection_status = gr.Markdown(_PLACEHOLDER)
-                image_path_state = gr.State(None)
-                ground_truth_state = gr.State(None)
+                    field_verification = gr.Dropdown(
+                        choices=list(VERIFICATION_STATUSES),
+                        value="unverified",
+                        label="Verification status",
+                    )
+                    field_allow_dup = gr.Checkbox(
+                        label="Allow duplicate (re-save the same image)",
+                        value=False,
+                    )
+                field_notes = gr.Textbox(
+                    label="Notes (optional)",
+                    lines=2,
+                    placeholder="e.g. eastbound lane, after rain",
+                )
+                field_save_btn = gr.Button(
+                    "Save observation", variant="primary"
+                )
+                field_save_status = gr.Markdown("")
+                field_staged = gr.State(None)
 
-            with gr.Column(scale=1):
-                gr.Markdown("### 2 · Results")
-                summary_output = gr.Markdown("")
-                probability_output = gr.HTML("")
-                ground_truth_output = gr.Markdown("")
-                info_output = gr.Markdown("")
-
-        gr.Markdown("### Model information")
-        gr.Markdown(
-            model_info_markdown(metadata)
-            if metadata
-            else "_Model metadata unavailable._"
-        )
-
-        gr.Markdown("### Limitations and scope")
-        gr.Markdown(DISCLAIMER)
-        gr.Markdown(
-            "**Scope statements:** image-level multi-label classification "
-            "only — bounding boxes were used solely to derive image labels, "
-            "not to localise damage. No GPS, severity estimation, "
-            "repair-cost prediction or road-safety determination. No "
-            "Pakistan-specific validation and no field deployment. The "
-            "Gradio server runs locally only: uploads are processed in "
-            "memory and are not stored or transmitted by this application. "
-            "China_MotorBike imagery is about 10% of the corpus with no "
-            "motorcycle-specific evaluation. An all-zero prediction means "
-            "none of the four target categories was flagged — it does not "
-            "mean the road is clean or safe."
-        )
+            with gr.Tab("3 · Map & reports"):
+                gr.Markdown(
+                    "Every marker, row and export comes from the local "
+                    "database — only observations you saved appear here."
+                )
+                with gr.Row():
+                    filter_category = gr.Dropdown(
+                        choices=["all", "D00", "D10", "D20", "D40", "none"],
+                        value="all",
+                        label="Damage category",
+                    )
+                    filter_from = gr.Textbox(
+                        label="Observed from (YYYY-MM-DD)",
+                        placeholder="2026-12-01",
+                    )
+                    filter_to = gr.Textbox(
+                        label="Observed to (YYYY-MM-DD)",
+                        placeholder="2026-12-28",
+                    )
+                    refresh_btn = gr.Button(
+                        "Apply filters", variant="primary"
+                    )
+                map_html = gr.HTML(value=_map_html([]))
+                report_count = gr.Markdown("")
+                report_choice = gr.Dropdown(
+                    choices=[],
+                    label="Saved observations (newest first)",
+                    interactive=True,
+                    value=None,
+                )
+                with gr.Row():
+                    report_image = gr.Image(
+                        type="filepath",
+                        label="Observation image (stored evidence)",
+                        height=320,
+                        interactive=False,
+                    )
+                    report_detail_md = gr.Markdown(_DETAIL_PLACEHOLDER)
+                with gr.Row():
+                    report_verif = gr.Dropdown(
+                        choices=list(VERIFICATION_STATUSES),
+                        value="unverified",
+                        label="Verification status",
+                    )
+                    verif_btn = gr.Button("Update status")
+                with gr.Row():
+                    csv_btn = gr.DownloadButton("Export CSV (filtered)")
+                    geojson_btn = gr.DownloadButton(
+                        "Export GeoJSON (filtered)"
+                    )
+                report_action_status = gr.Markdown("")
 
         file_input.change(
             on_upload,
@@ -739,6 +1560,82 @@ def build_demo() -> gr.Blocks:
                 info_output,
             ],
         )
+
+        # --- Field log tab -------------------------------------------------
+        field_file.change(
+            field_on_upload,
+            inputs=field_file,
+            outputs=[field_staged, field_preview, field_status],
+        )
+        field_analyze_btn.click(
+            field_analyze,
+            inputs=field_file,
+            outputs=[field_staged, field_status, field_summary, field_bars],
+        )
+        field_save_btn.click(
+            field_save,
+            inputs=[
+                field_staged,
+                field_lat,
+                field_lon,
+                field_observed,
+                field_notes,
+                field_verification,
+                field_device_coords,
+                field_device_accuracy,
+                field_allow_dup,
+            ],
+            outputs=field_save_status,
+        )
+
+        # --- Map & reports tab ---------------------------------------------
+        refresh_btn.click(
+            reports_refresh,
+            inputs=[filter_category, filter_from, filter_to],
+            outputs=[
+                map_html,
+                report_count,
+                report_choice,
+                report_image,
+                report_detail_md,
+                report_verif,
+            ],
+        )
+        report_choice.change(
+            report_detail,
+            inputs=report_choice,
+            outputs=[report_image, report_detail_md, report_verif],
+        )
+        verif_btn.click(
+            report_set_verification,
+            inputs=[report_choice, report_verif],
+            outputs=report_action_status,
+        )
+        csv_btn.click(
+            export_csv,
+            inputs=[filter_category, filter_from, filter_to],
+            outputs=csv_btn,
+        )
+        geojson_btn.click(
+            export_geojson,
+            inputs=[filter_category, filter_from, filter_to],
+            outputs=geojson_btn,
+        )
+        demo.load(
+            reports_refresh,
+            inputs=[filter_category, filter_from, filter_to],
+            outputs=[
+                map_html,
+                report_count,
+                report_choice,
+                report_image,
+                report_detail_md,
+                report_verif,
+            ],
+        )
+        demo.load(
+            field_now, inputs=None, outputs=field_observed
+        )
     return demo
 
 
@@ -747,4 +1644,7 @@ if __name__ == "__main__":
         level=logging.INFO,
         format="%(asctime)s %(name)s %(levelname)s: %(message)s",
     )
-    build_demo().launch()
+    build_demo().launch(
+        # Local-only file access for stored observation images/exports.
+        allowed_paths=[str(REPO_ROOT / "data" / "paveguard")],
+    )

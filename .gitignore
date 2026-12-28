@@ -27,6 +27,9 @@ data/**/*.zip
 # ...except the small committed illustrative sample (CC BY-SA 4.0)
 !data/samples/classification/*.jpg
 !data/samples/classification/*.xml
+# PaveGuard MVP runtime data: local observation DB, stored evidence
+# images and CSV/GeoJSON exports (never committed — no fabricated data)
+data/paveguard/
 *.pth
 *.pt
 *.onnx
