@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import sys
 import time
@@ -1061,6 +1062,34 @@ def export_geojson(
     return _export_file("GeoJSON", category, date_from, date_to)
 
 
+def export_csv_action(
+    category: str | None, date_from: str | None, date_to: str | None
+) -> tuple[str, str]:
+    """Prepare the CSV and tell the user how DownloadButton works.
+
+    Gradio's DownloadButton stores the returned file on the first
+    selection and starts the browser download on the next one — the
+    status line makes that explicit instead of silently confusing.
+    """
+    path = export_csv(category, date_from, date_to)
+    return (
+        path,
+        "**CSV prepared** — select **Export CSV (filtered)** once more "
+        "to download it.",
+    )
+
+
+def export_geojson_action(
+    category: str | None, date_from: str | None, date_to: str | None
+) -> tuple[str, str]:
+    path = export_geojson(category, date_from, date_to)
+    return (
+        path,
+        "**GeoJSON prepared** — select **Export GeoJSON (filtered)** once "
+        "more to download it.",
+    )
+
+
 def field_now() -> str:
     """Fresh timestamp for the observed-at field when the page loads."""
     return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
@@ -1304,6 +1333,7 @@ def build_demo() -> gr.Blocks:
                                     file_input = gr.File(
                                         label="Road photograph (JPG / PNG / WebP)",
                                         type="filepath",
+                                        elem_id="pg-classify-file",
                                     )
                                 with gr.Tab("Sample gallery"):
                                     gallery_display = gr.Gallery(
@@ -1325,6 +1355,7 @@ def build_demo() -> gr.Blocks:
                                 label="Selected image preview",
                                 height=280,
                                 interactive=False,
+                                elem_id="pg-classify-preview",
                             )
                             with gr.Row():
                                 analyze_button = gr.Button(
@@ -1380,12 +1411,14 @@ def build_demo() -> gr.Blocks:
                         field_file = gr.File(
                             label="Road photograph (JPG / PNG / WebP)",
                             type="filepath",
+                            elem_id="pg-field-file",
                         )
                         field_preview = gr.Image(
                             type="filepath",
                             label="Preview",
                             height=240,
                             interactive=False,
+                            elem_id="pg-field-preview",
                         )
                         field_analyze_btn = gr.Button(
                             "Analyze (Baseline V1)",
@@ -1433,6 +1466,7 @@ def build_demo() -> gr.Blocks:
                     field_observed = gr.Textbox(
                         label="Observed at (YYYY-MM-DDTHH:MM:SS)",
                         value="",
+                        elem_id="pg-observed",
                     )
                     field_verification = gr.Dropdown(
                         choices=list(VERIFICATION_STATUSES),
@@ -1447,6 +1481,7 @@ def build_demo() -> gr.Blocks:
                     label="Notes (optional)",
                     lines=2,
                     placeholder="e.g. eastbound lane, after rain",
+                    elem_id="pg-notes",
                 )
                 field_save_btn = gr.Button(
                     "Save observation", variant="primary"
@@ -1454,7 +1489,7 @@ def build_demo() -> gr.Blocks:
                 field_save_status = gr.Markdown("")
                 field_staged = gr.State(None)
 
-            with gr.Tab("3 · Map & reports"):
+            with gr.Tab("3 · Map & reports") as reports_tab:
                 gr.Markdown(
                     "Every marker, row and export comes from the local "
                     "database — only observations you saved appear here."
@@ -1601,6 +1636,20 @@ def build_demo() -> gr.Blocks:
                 report_verif,
             ],
         )
+        # Fresh data whenever the reports tab is opened (an observation
+        # saved in the field-log tab must appear without a page reload).
+        reports_tab.select(
+            reports_refresh,
+            inputs=[filter_category, filter_from, filter_to],
+            outputs=[
+                map_html,
+                report_count,
+                report_choice,
+                report_image,
+                report_detail_md,
+                report_verif,
+            ],
+        )
         report_choice.change(
             report_detail,
             inputs=report_choice,
@@ -1612,14 +1661,14 @@ def build_demo() -> gr.Blocks:
             outputs=report_action_status,
         )
         csv_btn.click(
-            export_csv,
+            export_csv_action,
             inputs=[filter_category, filter_from, filter_to],
-            outputs=csv_btn,
+            outputs=[csv_btn, report_action_status],
         )
         geojson_btn.click(
-            export_geojson,
+            export_geojson_action,
             inputs=[filter_category, filter_from, filter_to],
-            outputs=geojson_btn,
+            outputs=[geojson_btn, report_action_status],
         )
         demo.load(
             reports_refresh,
@@ -1644,7 +1693,11 @@ if __name__ == "__main__":
         level=logging.INFO,
         format="%(asctime)s %(name)s %(levelname)s: %(message)s",
     )
-    build_demo().launch(
-        # Local-only file access for stored observation images/exports.
-        allowed_paths=[str(REPO_ROOT / "data" / "paveguard")],
-    )
+    # Local-only file access for stored observation images and exports.
+    # The runtime dir follows PAVEGUARD_DB so a custom database location
+    # (tests, QA, portable installs) can still serve its own evidence.
+    _allowed = [str(REPO_ROOT / "data" / "paveguard")]
+    _db_override = os.environ.get("PAVEGUARD_DB", "").strip()
+    if _db_override:
+        _allowed.append(str(Path(_db_override).expanduser().parent))
+    build_demo().launch(allowed_paths=_allowed)
