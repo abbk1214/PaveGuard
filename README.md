@@ -8,7 +8,76 @@
 
 ---
 
-## 1. Problem
+## 0. Product MVP — Road Damage Monitoring and Geospatial Reporting (2026-12)
+
+Beyond the course deliverables, this repository now contains a working **product MVP**: the frozen Baseline V1 classifier wrapped in a field workflow — **image upload → GPS-tagged observation → local database → interactive map → filtered reports → CSV/GeoJSON export**. It is a local-first client demo; nothing is deployed and no data leaves the machine.
+
+### Features
+
+| Tab | What it does |
+| --- | --- |
+| **1 · Classify (Baseline V1)** | The original demo, unchanged: upload or gallery sample → four-class probability bars vs frozen thresholds, ground truth, measured inference time |
+| **2 · Field log** | Upload a road photograph → run Baseline V1 → enter **manual lat/lon** or click **Use device location** (`navigator.geolocation`) → timestamp (validated) + notes + verification status → **Save observation** to SQLite |
+| **3 · Map & reports** | Real saved coordinates on an OpenStreetMap/Leaflet map (honest text fallback offline), **category/date filters**, report list → detail with the stored evidence image, probabilities vs frozen thresholds, coordinates, model version and notes, verification-status updates, and **CSV / GeoJSON export** (two-click Gradio download flow) |
+
+**Data honesty rules:** coordinates are only ever taken from explicit input — missing GPS is stored as NULL, exported as empty CSV cells and GeoJSON `"geometry": null`; GPS source is labelled `device` only when the typed values match the browser fix (±1e-6), otherwise `manual`; no observations are seeded or fabricated; the app never implies SSA/government affiliation.
+
+### Architecture (new code only — Baseline V1 untouched)
+
+```
+app/app.py                  Gradio app: Tab 1 (original, verbatim) + Tabs 2–3 (new)
+├── _HEAD_HTML              browser geolocation + Leaflet map renderer (offline fallback)
+src/paveguard/field/        new MVP package
+├── geo.py                  coordinate/timestamp validation, GPS source rules
+├── store.py                SQLite + content-addressed image files + duplicate suppression
+└── export.py               CSV / GeoJSON (null geometry for unlocated records)
+```
+
+### Install, launch, walkthrough
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest tests/ -q        # 153 tests
+./run_paveguard.sh                # or: python app/app.py  → http://127.0.0.1:7860
+```
+
+Walkthrough: open **Field log** → upload a photo → **Analyze (Baseline V1)** → type `38.2494, -122.0100` (or **Use device location**) → **Save observation** → open **Map & reports** → the marker is on the map → select the observation for full evidence → filter → **Export CSV/GeoJSON**.
+
+### Database and GPS configuration
+
+| Item | Value |
+| --- | --- |
+| Database | `data/paveguard/observations.db` (SQLite, **gitignored**, created on first save) |
+| Override | `PAVEGUARD_DB=/path/to/custom.db` — images/exports are derived beside the DB (used by tests/QA) |
+| Stored images | `data/paveguard/images/<sha256-prefix>.<ext>` (files, never blobs) |
+| Exports | `data/paveguard/exports/paveguard_observations_<timestamp>.{csv,geojson}` |
+| Schema | see `reports/product-mvp/architecture.md` §4 (16 columns incl. probabilities, thresholds, model_version, gps_source/accuracy, observed_at, verification_status) |
+| GPS sources | `manual` (typed) · `device` (browser fix) · NULL (missing) — never invented |
+| Geolocation requires | a secure context: `localhost`/`127.0.0.1` (verified) or HTTPS; manual entry always available |
+
+### Screenshots (real QA captures)
+
+`reports/product-mvp/screenshots/` — classify tab, field log saved, geolocation fill, map with the true fix, report detail evidence chain, mobile 390 px, post-restart persistence.
+
+### Verification
+
+- `python -m pytest tests/ -q` → **153 passed** (65 baseline + 88 new).
+- Browser QA (Firefox/Playwright): `NODE_PATH=… node scripts/qa_mvp_browser.js phase1|phase2` → **47/47 checks** (workflow, filters, downloads, 6 viewports, console gate, restart persistence).
+- `./run_paveguard.sh --check` → exit 0; live launch → HTTP 200. Full evidence: `reports/product-mvp/test-evidence.md`.
+
+### MVP documentation
+
+| Doc | Contents |
+| --- | --- |
+| `reports/product-mvp/architecture.md` | component map, data flow, schema, map/offline behaviour |
+| `reports/product-mvp/implementation-status.md` | implemented+tested / not fully tested / partial / not implemented / future work |
+| `reports/product-mvp/test-evidence.md` | exact commands and outputs |
+| `reports/product-mvp/known-limitations.md` | honest constraints (two-step export, CDN map + fallback, CPU-only, etc.) |
+
+**Roadmap:** P4 video frame sampling and P5 YOLO detection experiment are deferred (CPU-only environment; detection results would be kept strictly separate from classifier output). See `implementation-status.md` for the full split.
+
+---
 
 Manual inspection of road imagery is slow and expensive. A small, fast classifier can act as a first pass that flags which damage types occur in a street-level image so human inspection can be prioritised. PaveGuard builds and evaluates three Sequential candidates on the same leakage-aware split and tests cross-country generalisation on an entirely held-out country.
 
@@ -68,7 +137,7 @@ Leakage-aware split: 16×16 average-hash (aHash) perceptual clustering of near-d
 
 ```
 src/paveguard/
-  classification/        TensorFlow/Keras Sequential implementation
+  classification/        TensorFlow/Keras Sequential implementation (FROZEN Baseline V1)
     labels.py            XML parsing, target derivation, index audit
     data.py              dataset pipeline, preprocessing, photometric augmentation
     models.py            Custom CNN, MobileNetV2, EfficientNetB0 (tf.keras.Sequential)
@@ -76,20 +145,27 @@ src/paveguard/
     evaluate.py          per-class metrics, validation-only threshold tuning
     error_analysis.py    failure-case selection and contact sheets
     predict.py           single-image inference helpers
+  field/                 product MVP layer (new, additive — see section 0)
+    geo.py               coordinate/timestamp validation, manual vs device GPS source
+    store.py             SQLite observations, content-addressed images, duplicate suppression
+    export.py            CSV / GeoJSON builders (null geometry for unlocated records)
   config.py, dataset_audit.py, splits.py, augmentation.py   preserved Week 1 utilities (not the Sequential deliverable)
 scripts/                 dataset fetch/extract, split/index, train, evaluate, compare,
-                         export model, make data sample, build notebooks/reports
-app/app.py               Gradio demo: upload or gallery sample -> Analyze Road -> four-class
-                         probability bars with thresholds, ground truth, measured time
+                         export model, make data sample, build notebooks/reports,
+                         qa_mvp_browser.js (Playwright browser QA for the MVP)
+app/app.py               Gradio app, 3 tabs: Classify (original demo, verbatim) ·
+                         Field log (GPS-tagged save) · Map & reports (map/filters/export)
 models/                  selected model.keras, thresholds, metadata, model card
-data/                    download_rdd2022.py + small classification sample (no raw dataset)
+data/                    download_rdd2022.py + small classification sample (no raw dataset);
+                         data/paveguard/ = runtime DB/images/exports (gitignored)
 notebooks/               executed AI335L notebook
 reports/
   ccp-report.md / ai335l-report.md     draft report sources
   submission/            draft PDFs, CCP notebook, slides
   research/              protocol, literature table/matrix, references, split manifest
   experiments/           comparison + runs/<run>/ metrics/curves/failure cases
-tests/                   65 unit tests (48 preserved Week 1/classification + 17 demo-app tests)
+  product-mvp/           MVP docs (architecture, status, test evidence, limitations) + screenshots
+tests/                   153 unit tests (65 baseline + 88 MVP: field geo/store/export + workflow)
 requirements.txt         pinned environment
 ```
 
@@ -104,7 +180,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip check
-python -m pytest tests/ -q          # 65 tests
+python -m pytest tests/ -q          # 153 tests (65 baseline + 88 MVP)
 ```
 
 The pinned stack uses `tensorflow-cpu==2.22.0` and `keras==3.16.0`; on a CUDA host install the matching `tensorflow` GPU wheel instead. `reportlab==4.4.10`, `Pillow==11.3.0` and `gradio==5.49.1` are pinned to the mutually compatible versions actually used (`pip check` clean).
@@ -221,7 +297,7 @@ run_paveguard.bat --help      :: show configuration
 
 **Hardware:** CPU-only in the pinned environment (`tensorflow-cpu==2.22.0` — no GPU device is visible to TensorFlow on this machine); about 1 GB RAM, model load ≈ 1.5 s, steady-state inference ≈ 230 ms per image (first call ≈ 320 ms including one-off tracing).
 
-**Verification of this build:** `python -m pytest tests/ -q` → 65 passed. Browser QA with Playwright (Firefox) at 1440×1000 and 390×844 → 29/29 checks: gallery select and preview, four probability rows with threshold markers and text badges, ground truth kept separate from predictions, upload workflow, invalid upload rejected with a friendly message (no bars, no error toast, no filesystem paths), Clear, 3 consecutive re-inferences, no page or console errors, and no horizontal overflow at either viewport. App probabilities for the difficult gallery images match the recorded `failure_cases.json` values to within 0.0055. Details: `app/README.md`.
+**Verification of this build:** `python -m pytest tests/ -q` → **153 passed** (65 baseline demo/classification tests + 88 MVP tests; the original demo's 17 tests are unchanged and still green). Original demo browser QA with Playwright (Firefox) at 1440×1000 and 390×844 → 29/29 checks: gallery select and preview, four probability rows with threshold markers and text badges, ground truth kept separate from predictions, upload workflow, invalid upload rejected with a friendly message (no bars, no error toast, no filesystem paths), Clear, 3 consecutive re-inferences, no page or console errors, and no horizontal overflow at either viewport. App probabilities for the difficult gallery images match the recorded `failure_cases.json` values to within 0.0055. Details: `app/README.md`. MVP browser QA → **47/47 checks** (`scripts/qa_mvp_browser.js`); evidence: `reports/product-mvp/test-evidence.md`.
 
 ---
 

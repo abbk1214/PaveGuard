@@ -1298,26 +1298,30 @@ def build_demo() -> gr.Blocks:
     gallery = load_gallery()
 
     with gr.Blocks(
-        title="PaveGuard — Road Damage Classification Demo",
+        title="PaveGuard — Road Damage Monitoring and Geospatial Reporting",
         css=_CSS,
         head=_HEAD_HTML,
         analytics_enabled=False,  # local demo: no phone-home telemetry
     ) as demo:
         gr.Markdown(
-            "# PaveGuard — Road Damage Classification\n"
-            "**AI-Based Road Damage Classification Using Deep Learning** · "
-            "TensorFlow/Keras `Sequential` (EfficientNetB0) · RDD2022 · "
+            "# PaveGuard — Road Damage Monitoring and Geospatial Reporting\n"
+            "**AI-powered road damage classification · GPS-tagged field "
+            "observations · interactive map and exports** · "
+            "TensorFlow/Keras (EfficientNetB0, Baseline V1) · RDD2022 · "
             "image-level multi-label classification"
         )
         gr.Markdown(
-            "Upload a road photograph to screen for the four supported "
-            "RDD2022 damage classes — **D00 longitudinal crack**, "
-            "**D10 transverse crack**, **D20 alligator crack** and "
-            "**D40 pothole**. The model outputs four independent "
-            "probabilities; each is compared with its validation-tuned "
-            "threshold. This is a research prototype: it does not draw "
-            "bounding boxes, estimate severity or cost, or assess road "
-            "safety."
+            "Three working tabs: **Classify** screens a road photograph "
+            "for the four supported RDD2022 damage classes — **D00 "
+            "longitudinal crack**, **D10 transverse crack**, **D20 "
+            "alligator crack**, **D40 pothole** — against validation-tuned "
+            "thresholds; **Field log** saves a GPS-tagged observation "
+            "(manual coordinates or browser geolocation, timestamp, "
+            "notes) to a local SQLite database; **Map & reports** shows "
+            "the saved observations on a real map with filters, report "
+            "detail and CSV/GeoJSON export. This is a local-first research "
+            "prototype: it does not draw bounding boxes, estimate severity "
+            "or cost, assess road safety, or transmit data anywhere."
         )
 
         with gr.Tabs():
