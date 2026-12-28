@@ -54,8 +54,13 @@ the UI: the app surfaces these states in its own messaging.
 3. **YOLO/detection (P5) not run here.** torch is a `+cpu` build;
    training would be impractical on this hardware. Deferred to the next
    milestone on GPU hardware. Classifier outputs are never drawn as boxes.
-4. **Video (P4) not implemented.** Frame sampling/progress UI deferred
-   (see implementation-status roadmap).
+4. **Video (P4) constraints.** Sampling is interval-based only (0.1–3600 s,
+   max 200 frames, ≤200 MB) — no scene-change detection. All frames from
+   one save share the single timestamp/location entered in the form (the
+   real frame offset is stored in the notes as `video frame t=X.Xs`);
+   frames are not grouped as a "video" in the UI. Long clips are decoded
+   sequentially in one process, so very long videos will take
+   proportional time.
 5. **Windows launcher not executed in this environment.**
    `run_paveguard.bat` mirrors the verified shell launcher but was not
    run on a Windows host during QA.
@@ -72,6 +77,14 @@ the UI: the app surfaces these states in its own messaging.
    `upload_progress?upload_id=undefined` 404 (`console.error(Response)`)
    on file uploads. Harmless, filtered in the QA console gate, and
    attributable to the framework — not the MVP code.
+3. **One intermittent SSE console error observed during QA.** A single
+   phase-1 run (of four on the final build) recorded an Error originating
+   from Gradio's own `Blocks-*.js` SSE/stream path
+   (`index-*.js onmessage` → `Blocks-*.js`), after which the very next
+   run and two further full runs were clean (53/53 each). It never
+   affected any check or UI behaviour. Most likely transient Gradio
+   streaming teardown noise; recorded here honestly rather than
+   filtered away.
 
 ## Security posture (local demo)
 

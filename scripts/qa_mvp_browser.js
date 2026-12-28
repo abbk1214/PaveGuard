@@ -24,6 +24,8 @@ const SHOTS = path.join(REPO, "reports", "product-mvp", "screenshots");
 const SAMPLE = path.join(
   REPO, "data", "samples", "classification", "03_D00_China_Drone_000007.jpg"
 );
+// Synthetic P4 clip (generated before the run — see test-evidence.md).
+const QA_VIDEO = process.env.QA_VIDEO || "/tmp/opencode/qa_clip.avi";
 
 const results = [];
 let failures = 0;
@@ -87,7 +89,11 @@ async function collectConsole(page) {
       arg
         .evaluate((v) => {
           try {
-            if (v instanceof Error) return "ERRSTACK:" + (v.stack || String(v));
+            if (v instanceof Error)
+              return (
+                "ERR:" + v.name + ": " + v.message +
+                (v.stack ? " | " + v.stack.split("\n").slice(0, 3).join(" ⏎ ") : "")
+              );
             const t = typeof v;
             if (t === "object" && v !== null) {
               return (
@@ -326,6 +332,59 @@ async function phase1() {
   await page.getByRole("button", { name: "Apply filters" }).click();
   await sleep(500);
 
+  // --- Tab 2: video sampling (P4) ----------------------------------------
+  if (!fs.existsSync(QA_VIDEO)) {
+    check("QA video clip exists", false, QA_VIDEO);
+  } else {
+    await openTab(page, "2 · Field log");
+    await page
+      .getByText("Video sampling (optional", { exact: false })
+      .first()
+      .click();
+    await sleep(500);
+    const videoInput = page.locator("#pg-video-file input[type=file]");
+    check("video file input present", (await videoInput.count()) >= 1);
+    await videoInput.setInputFiles(QA_VIDEO);
+    check("video upload probed (duration/fps)", await waitForText(page, "Ready:", 15000));
+    await page.getByRole("button", { name: "Sample & analyze" }).click();
+    check(
+      "video analysis completes with progress",
+      await waitForText(page, "Video analysis complete", 90000)
+    );
+    const frameText = await page.locator("body").innerText();
+    const frameMatch = frameText.match(/(\d+) frame\(s\) analyzed/);
+    const frameCount = parseInt((frameMatch || [])[1] || "0", 10);
+    // 2.0 s clip at the default 1 s interval -> offsets 0.0 s and 1.0 s
+    check("default interval samples 2 frames", frameCount === 2, `frames=${frameCount}`);
+    check(
+      "per-frame progress text shown",
+      frameText.includes("Analyzing frame") || frameText.includes("analysis complete")
+    );
+    await sleep(800);
+    const rowCount = await page
+      .locator("#pg-video-results tbody tr, #pg-video-results [role=row]")
+      .count();
+    check("per-frame results table populated", rowCount >= frameCount && rowCount >= 1, `rows=${rowCount}`);
+    await page.screenshot({ path: path.join(SHOTS, "08-video-sampling.png"), fullPage: true });
+    await page.getByRole("button", { name: "Save frame observations" }).click();
+    check(
+      "video frames saved as observations",
+      await waitForText(page, `Saved ${frameCount} frame observation(s)`, 20000)
+    );
+    await openTab(page, "3 · Map & reports");
+    await sleep(2500);
+    const expectedTotal = 1 + frameCount;
+    check(
+      "map count includes video frames (1 image + N frames)",
+      await waitForText(page, `${expectedTotal} observation(s)`, 15000)
+    );
+    // Newest-first order -> first option is a video frame observation.
+    await selectDropdown(page, "Saved observations", "·");
+    check("video frame detail shows provenance note", await waitForText(page, "video frame t=", 15000));
+    check("video frame detail shows coordinates", await waitForText(page, "38.249400", 10000));
+    await page.screenshot({ path: path.join(SHOTS, "09-video-frame-detail.png"), fullPage: true });
+  }
+
   // --- responsive + console ----------------------------------------------
   for (const [w, h, label] of [
     [1920, 1080, "1920x1080"],
@@ -366,7 +425,14 @@ async function phase2() {
 
   await openTab(page, "3 · Map & reports");
   await sleep(2500);
-  check("observation survives restart (count)", await waitForText(page, "1 observation", 15000));
+  // Phase 1 leaves 1 image observation + 2 sampled video frames behind.
+  check(
+    "observations survive restart (1 image + 2 video frames)",
+    await waitForText(page, "3 observation(s)", 15000)
+  );
+  // Newest-first: the first option is a video frame observation.
+  await selectDropdown(page, "Saved observations", "·");
+  check("video frame detail works after restart", await waitForText(page, "video frame t=", 15000));
   await selectDropdown(page, "Saved observations", "#1");
   check("detail works after restart", await waitForText(page, "Observation #1", 15000));
   check("coordinates persist after restart", await waitForText(page, "38.249400", 10000));

@@ -54,6 +54,11 @@ from paveguard.field.store import (  # noqa: E402
     VERIFICATION_STATUSES,
     ObservationStore,
 )
+from paveguard.field.video import (  # noqa: E402
+    VideoError,
+    probe_video,
+    sample_video,
+)
 
 logger = logging.getLogger("paveguard.demo")
 
@@ -710,6 +715,55 @@ def field_analyze(file_path: str | None) -> tuple[Any, str, str, str]:
     return staged, status, summary, bars
 
 
+def _resolve_timestamp(observed_at: Any) -> tuple[str | None, str | None]:
+    """Validate the observation timestamp → ``(value, error_message)``."""
+    try:
+        return parse_observed_at(observed_at), None
+    except GeoError as error:
+        return None, f"**Timestamp problem:** {error}"
+
+
+def _resolve_location(
+    latitude: Any,
+    longitude: Any,
+    device_coords: Any,
+    device_accuracy: Any,
+) -> tuple[Any, float | None, str | None]:
+    """Resolve the operator position → ``(location, accuracy, error)``.
+
+    The source is ``device`` only when the typed coordinates still match
+    the browser fix; any manual edit makes it ``manual``. Both fields
+    blank = ``location`` is ``None`` (saved without a position).
+    """
+    device = _device_position(device_coords)
+    source = GPS_SOURCE_MANUAL
+    if device is not None:
+        try:
+            entered = validate_location(
+                latitude, longitude, GPS_SOURCE_MANUAL
+            )
+        except GeoError:
+            entered = None
+        if (
+            entered is not None
+            and abs(entered.latitude - device[0]) <= 1e-6
+            and abs(entered.longitude - device[1]) <= 1e-6
+        ):
+            source = GPS_SOURCE_DEVICE
+    try:
+        location = validate_location(latitude, longitude, source)
+    except GeoError as error:
+        return None, None, f"**Location problem:** {error}"
+
+    accuracy: float | None = None
+    if location is not None and location.source == GPS_SOURCE_DEVICE:
+        try:
+            accuracy = float(str(device_accuracy).strip())
+        except (TypeError, ValueError):
+            accuracy = None
+    return location, accuracy, None
+
+
 def field_save(
     staged: dict[str, Any] | None,
     latitude: str | None,
@@ -729,40 +783,16 @@ def field_save(
         )
 
     # 1. Timestamp (required, validated, never silently invented).
-    try:
-        observed = parse_observed_at(observed_at)
-    except GeoError as error:
-        return f"**Timestamp problem:** {error}"
+    observed, error = _resolve_timestamp(observed_at)
+    if error is not None:
+        return error
 
-    # 2. Location + source. The source is ``device`` only when the typed
-    #    coordinates still match the browser fix; any manual edit makes
-    #    it ``manual``. Both blank = saved without a position.
-    device = _device_position(device_coords)
-    source = GPS_SOURCE_MANUAL
-    if device is not None:
-        try:
-            entered = validate_location(
-                latitude, longitude, GPS_SOURCE_MANUAL
-            )
-        except GeoError:
-            entered = None
-        if (
-            entered is not None
-            and abs(entered.latitude - device[0]) <= 1e-6
-            and abs(entered.longitude - device[1]) <= 1e-6
-        ):
-            source = GPS_SOURCE_DEVICE
-    try:
-        location = validate_location(latitude, longitude, source)
-    except GeoError as error:
-        return f"**Location problem:** {error}"
-
-    accuracy: float | None = None
-    if location is not None and location.source == GPS_SOURCE_DEVICE:
-        try:
-            accuracy = float(str(device_accuracy).strip())
-        except (TypeError, ValueError):
-            accuracy = None
+    # 2. Location + source (see _resolve_location).
+    location, accuracy, error = _resolve_location(
+        latitude, longitude, device_coords, device_accuracy
+    )
+    if error is not None:
+        return error
 
     # 3. Image evidence: content-addressed copy, no blobs in the DB.
     path = Path(staged["path"])
@@ -834,6 +864,252 @@ def field_save(
         f"#{outcome.observation_id}** — observed {observed.replace('T', ' ')} · "
         f"{location_text} · flagged: {flagged}. Open the "
         "**Map &amp; reports** tab to view it.</div>"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Video sampling (P4): frame sampling -> frozen inference -> save frames
+# ---------------------------------------------------------------------------
+
+_VIDEO_HEADERS = ["Frame", "t (s)", "Flagged", "p D00", "p D10", "p D20", "p D40"]
+
+
+def video_on_upload(file_path: str | None) -> tuple[str, list[list[Any]], None]:
+    """Validate and probe an uploaded video (clears any stale analysis)."""
+    if not file_path:
+        return (
+            "Upload a video, then select **Sample & analyze**.",
+            [],
+            None,
+        )
+    try:
+        info = probe_video(file_path)
+    except VideoError as error:
+        return f"**Invalid video:** {error}", [], None
+    return (
+        f"**Ready:** `{Path(file_path).name}` — "
+        f"{info['duration_s']:.1f} s @ {info['fps']:.1f} fps "
+        f"({info['width']}×{info['height']}) — select **Sample & analyze**.",
+        [],
+        None,
+    )
+
+
+def video_analyze(
+    file_path: str | None,
+    interval_s: Any,
+    max_frames: Any,
+):
+    """Generator: sample frames and analyse each with frozen Baseline V1.
+
+    Yields ``(status, rows, staged)`` after every frame so the UI shows
+    real progress instead of a spinner that may hang.
+    """
+    rows: list[list[Any]] = []
+    staged: dict[str, Any] | None = None
+    if not file_path:
+        yield "**No video selected.** Upload a video first.", rows, None
+        return
+    try:
+        result = sample_video(
+            file_path, interval_s=interval_s, max_frames=max_frames
+        )
+    except VideoError as error:
+        yield f"**Invalid video:** {error}", rows, None
+        return
+    try:
+        model, thresholds, metadata = load_bundle()
+    except RuntimeError as error:
+        yield f"**Demo unavailable:** {error}", rows, None
+        return
+
+    total = len(result.samples)
+    for index, frame in enumerate(result.samples, start=1):
+        yield (
+            f"**Analyzing frame {index}/{total}** (t = {frame.offset_s:.1f} s)…",
+            rows,
+            staged,
+        )
+        start = time.perf_counter()
+        try:
+            batch = preprocess_image_bytes(frame.payload, image_size=IMAGE_SIZE)
+            prediction = predict_array(model, batch, thresholds)
+        except Exception:
+            logger.exception("Video frame inference failed for %s", file_path)
+            yield (
+                "**Could not analyse the video frames** — technical details "
+                "were written to the console running the app.",
+                rows,
+                None,
+            )
+            return
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        rows.append(
+            [
+                index,
+                round(frame.offset_s, 2),
+                ", ".join(prediction["predicted_classes"]) or "none flagged",
+                *[
+                    round(prediction["probabilities"][name], 4)
+                    for name in CLASSES
+                ],
+            ]
+        )
+        frames = list((staged or {}).get("frames", []))
+        frames.append(
+            {
+                "offset_s": frame.offset_s,
+                "payload": frame.payload,
+                "sha256": frame.sha256,
+                "result": prediction,
+                "elapsed_ms": elapsed_ms,
+            }
+        )
+        staged = {
+            "path": str(file_path),
+            "frames": frames,
+            "duplicates_skipped": result.duplicates_skipped,
+            "model_version": (
+                f"baseline-v1:{metadata.get('selected_run', 'unknown')}"
+            ),
+        }
+        yield (
+            f"**Analyzing frame {index}/{total}** (t = {frame.offset_s:.1f} s)…",
+            rows,
+            staged,
+        )
+
+    skipped = int(result.duplicates_skipped)
+    duplicate_note = (
+        f" — {skipped} identical frame(s) suppressed" if skipped else ""
+    )
+    yield (
+        f"**Video analysis complete:** {total} frame(s) analyzed"
+        f"{duplicate_note}. Enter the location and time above, then select "
+        "**Save frame observations**.",
+        rows,
+        staged,
+    )
+
+
+def video_save(
+    staged: dict[str, Any] | None,
+    latitude: str | None,
+    longitude: str | None,
+    observed_at: str | None,
+    notes: str | None,
+    verification: str | None,
+    device_coords: str | None,
+    device_accuracy: str | None,
+    allow_duplicate: bool,
+) -> str:
+    """Persist every analysed frame as its own observation.
+
+    Uses the same timestamp/location/source rules as the image path and
+    the store's content-hash duplicate suppression as a safety net.
+    """
+    if not staged or not staged.get("frames"):
+        return (
+            "**Nothing to save.** Upload a video and select "
+            "**Sample & analyze** first."
+        )
+
+    observed, error = _resolve_timestamp(observed_at)
+    if error is not None:
+        return error
+    location, accuracy, error = _resolve_location(
+        latitude, longitude, device_coords, device_accuracy
+    )
+    if error is not None:
+        return error
+
+    base_notes = (notes or "").strip()
+    verification_status = (
+        verification
+        if verification in VERIFICATION_STATUSES
+        else "unverified"
+    )
+    store = _store()
+    saved = 0
+    duplicates = 0
+    failed = 0
+    for index, frame in enumerate(staged["frames"], start=1):
+        offset = float(frame.get("offset_s") or 0.0)
+        frame_notes = (
+            f"{base_notes} · video frame t={offset:.1f}s"
+            if base_notes
+            else f"video frame t={offset:.1f}s"
+        )
+        try:
+            image_ref, sha256 = store.save_image(
+                frame["payload"], f"frame_{index}.jpg"
+            )
+            outcome = store.add(
+                image_ref=image_ref,
+                image_sha256=sha256,
+                predicted_classes=list(frame["result"]["predicted_classes"]),
+                probabilities={
+                    key: float(value)
+                    for key, value in frame["result"]["probabilities"].items()
+                },
+                thresholds={
+                    key: float(value)
+                    for key, value in frame["result"]["thresholds"].items()
+                },
+                model_version=str(
+                    staged.get("model_version", "baseline-v1")
+                ),
+                inference_ms=float(frame.get("elapsed_ms") or 0.0) or None,
+                observed_at=observed,
+                latitude=None if location is None else location.latitude,
+                longitude=None if location is None else location.longitude,
+                gps_source=None if location is None else location.source,
+                gps_accuracy_m=accuracy,
+                notes=frame_notes,
+                verification_status=verification_status,
+                allow_duplicate=bool(allow_duplicate),
+            )
+        except ValueError as error:
+            logger.warning("Skipped video frame %d: %s", index, error)
+            failed += 1
+            continue
+        except Exception:
+            logger.exception("Failed to persist video frame %d", index)
+            failed += 1
+            continue
+        if outcome.is_duplicate:
+            duplicates += 1
+        else:
+            saved += 1
+
+    parts: list[str] = []
+    if saved:
+        parts.append(f"**Saved {saved} frame observation(s)**")
+    if duplicates:
+        parts.append(f"{duplicates} duplicate(s) suppressed")
+    if failed:
+        parts.append(f"{failed} frame(s) failed to save")
+    if not saved and duplicates and not failed:
+        return (
+            f"<div class='pg-save-ok'>**Duplicate suppressed:** all "
+            f"{duplicates} frame observation(s) were already saved within "
+            "the last 10 minutes. Tick *Allow duplicate* to save them "
+            "again.</div>"
+        )
+    if not parts:
+        return "**Could not save:** no frames were available to store."
+    detail = " · ".join(parts)
+    if location is None:
+        location_text = "no GPS"
+    else:
+        location_text = (
+            f"{location.latitude:g}, {location.longitude:g} "
+            f"({location.source})"
+        )
+    return (
+        f"<div class='pg-save-ok'>{detail} — observed "
+        f"{observed.replace('T', ' ')} · {location_text}. Open the "
+        "**Map &amp; reports** tab to view them.</div>"
     )
 
 
@@ -1478,7 +1754,7 @@ def build_demo() -> gr.Blocks:
                         label="Verification status",
                     )
                     field_allow_dup = gr.Checkbox(
-                        label="Allow duplicate (re-save the same image)",
+                        label="Allow duplicate (re-save the same image/frame)",
                         value=False,
                     )
                 field_notes = gr.Textbox(
@@ -1492,6 +1768,58 @@ def build_demo() -> gr.Blocks:
                 )
                 field_save_status = gr.Markdown("")
                 field_staged = gr.State(None)
+
+                with gr.Accordion(
+                    "Video sampling (optional — frames from a clip)",
+                    open=False,
+                ):
+                    gr.Markdown(
+                        "Sample the video at a fixed interval and run the "
+                        "frozen Baseline V1 classifier on each frame. "
+                        "Identical frames are suppressed. Each unique frame "
+                        "is saved as its own observation using the location "
+                        "and time entered above; the frame offset is stored "
+                        "in the notes."
+                    )
+                    video_file = gr.File(
+                        label="Video (MP4 / AVI / MOV, up to 200 MB)",
+                        type="filepath",
+                        elem_id="pg-video-file",
+                    )
+                    with gr.Row():
+                        video_interval = gr.Number(
+                            label="Seconds between frames",
+                            value=1.0,
+                            minimum=0.1,
+                            maximum=3600,
+                            elem_id="pg-video-interval",
+                        )
+                        video_max = gr.Number(
+                            label="Maximum frames",
+                            value=12,
+                            minimum=1,
+                            maximum=200,
+                            precision=0,
+                            elem_id="pg-video-max",
+                        )
+                        video_analyze_btn = gr.Button(
+                            "Sample & analyze",
+                            variant="primary",
+                            interactive=bundle_error is None,
+                        )
+                    video_status = gr.Markdown(
+                        "Upload a video, then select **Sample & analyze**."
+                    )
+                    video_results = gr.Dataframe(
+                        headers=_VIDEO_HEADERS,
+                        label="Per-frame results (frozen Baseline V1)",
+                        interactive=False,
+                        row_count=(0, "fixed"),
+                        elem_id="pg-video-results",
+                    )
+                    video_save_btn = gr.Button("Save frame observations")
+                    video_save_status = gr.Markdown("")
+                    video_staged = gr.State(None)
 
             with gr.Tab("3 · Map & reports") as reports_tab:
                 gr.Markdown(
@@ -1625,6 +1953,33 @@ def build_demo() -> gr.Blocks:
                 field_allow_dup,
             ],
             outputs=field_save_status,
+        )
+
+        # --- Video sampling (P4) -------------------------------------------
+        video_file.change(
+            video_on_upload,
+            inputs=video_file,
+            outputs=[video_status, video_results, video_staged],
+        )
+        video_analyze_btn.click(
+            video_analyze,
+            inputs=[video_file, video_interval, video_max],
+            outputs=[video_status, video_results, video_staged],
+        )
+        video_save_btn.click(
+            video_save,
+            inputs=[
+                video_staged,
+                field_lat,
+                field_lon,
+                field_observed,
+                field_notes,
+                field_verification,
+                field_device_coords,
+                field_device_accuracy,
+                field_allow_dup,
+            ],
+            outputs=video_save_status,
         )
 
         # --- Map & reports tab ---------------------------------------------

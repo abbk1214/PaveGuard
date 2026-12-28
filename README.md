@@ -17,7 +17,7 @@ Beyond the course deliverables, this repository now contains a working **product
 | Tab | What it does |
 | --- | --- |
 | **1 · Classify (Baseline V1)** | The original demo, unchanged: upload or gallery sample → four-class probability bars vs frozen thresholds, ground truth, measured inference time |
-| **2 · Field log** | Upload a road photograph → run Baseline V1 → enter **manual lat/lon** or click **Use device location** (`navigator.geolocation`) → timestamp (validated) + notes + verification status → **Save observation** to SQLite |
+| **2 · Field log** | Upload a road photograph → run Baseline V1 → enter **manual lat/lon** or click **Use device location** (`navigator.geolocation`) → timestamp (validated) + notes + verification status → **Save observation** to SQLite. Optional **video sampling**: upload a clip, sample frames at a chosen interval (identical frames suppressed), run the frozen classifier on each with live progress, and save every unique frame as its own observation |
 | **3 · Map & reports** | Real saved coordinates on an OpenStreetMap/Leaflet map (honest text fallback offline), **category/date filters**, report list → detail with the stored evidence image, probabilities vs frozen thresholds, coordinates, model version and notes, verification-status updates, and **CSV / GeoJSON export** (two-click Gradio download flow) |
 
 **Data honesty rules:** coordinates are only ever taken from explicit input — missing GPS is stored as NULL, exported as empty CSV cells and GeoJSON `"geometry": null`; GPS source is labelled `device` only when the typed values match the browser fix (±1e-6), otherwise `manual`; no observations are seeded or fabricated; the app never implies SSA/government affiliation.
@@ -30,7 +30,8 @@ app/app.py                  Gradio app: Tab 1 (original, verbatim) + Tabs 2–3 
 src/paveguard/field/        new MVP package
 ├── geo.py                  coordinate/timestamp validation, GPS source rules
 ├── store.py                SQLite + content-addressed image files + duplicate suppression
-└── export.py               CSV / GeoJSON (null geometry for unlocated records)
+├── export.py               CSV / GeoJSON (null geometry for unlocated records)
+└── video.py                (P4) video probing + interval frame sampling + dedup
 ```
 
 ### Install, launch, walkthrough
@@ -38,7 +39,7 @@ src/paveguard/field/        new MVP package
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest tests/ -q        # 153 tests
+python -m pytest tests/ -q        # 185 tests
 ./run_paveguard.sh                # or: python app/app.py  → http://127.0.0.1:7860
 ```
 
@@ -58,12 +59,12 @@ Walkthrough: open **Field log** → upload a photo → **Analyze (Baseline V1)**
 
 ### Screenshots (real QA captures)
 
-`reports/product-mvp/screenshots/` — classify tab, field log saved, geolocation fill, map with the true fix, report detail evidence chain, mobile 390 px, post-restart persistence.
+`reports/product-mvp/screenshots/` — classify tab, field log saved, geolocation fill, map with the true fix, report detail evidence chain, mobile 390 px, post-restart persistence, video sampling results, video frame detail.
 
 ### Verification
 
-- `python -m pytest tests/ -q` → **153 passed** (65 baseline + 88 new).
-- Browser QA (Firefox/Playwright): `NODE_PATH=… node scripts/qa_mvp_browser.js phase1|phase2` → **47/47 checks** (workflow, filters, downloads, 6 viewports, console gate, restart persistence).
+- `python -m pytest tests/ -q` → **185 passed** (65 baseline + 120 new).
+- Browser QA (Firefox/Playwright): `NODE_PATH=… node scripts/qa_mvp_browser.js phase1|phase2` → **58/58 checks** (workflow, filters, downloads, video sampling block, 6 viewports, console gate, restart persistence).
 - `./run_paveguard.sh --check` → exit 0; live launch → HTTP 200. Full evidence: `reports/product-mvp/test-evidence.md`.
 
 ### MVP documentation
@@ -75,7 +76,7 @@ Walkthrough: open **Field log** → upload a photo → **Analyze (Baseline V1)**
 | `reports/product-mvp/test-evidence.md` | exact commands and outputs |
 | `reports/product-mvp/known-limitations.md` | honest constraints (two-step export, CDN map + fallback, CPU-only, etc.) |
 
-**Roadmap:** P4 video frame sampling and P5 YOLO detection experiment are deferred (CPU-only environment; detection results would be kept strictly separate from classifier output). See `implementation-status.md` for the full split.
+**Roadmap:** P4 video frame sampling is implemented and tested. P5 YOLO detection experiment remains deferred (CPU-only environment; detection results would be kept strictly separate from classifier output). See `implementation-status.md` for the full split.
 
 ---
 
@@ -165,7 +166,7 @@ reports/
   research/              protocol, literature table/matrix, references, split manifest
   experiments/           comparison + runs/<run>/ metrics/curves/failure cases
   product-mvp/           MVP docs (architecture, status, test evidence, limitations) + screenshots
-tests/                   153 unit tests (65 baseline + 88 MVP: field geo/store/export + workflow)
+tests/                   185 unit tests (65 baseline + 120 MVP: field geo/store/export/video + workflows)
 requirements.txt         pinned environment
 ```
 
@@ -180,7 +181,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip check
-python -m pytest tests/ -q          # 153 tests (65 baseline + 88 MVP)
+python -m pytest tests/ -q          # 185 tests (65 baseline + 120 MVP)
 ```
 
 The pinned stack uses `tensorflow-cpu==2.22.0` and `keras==3.16.0`; on a CUDA host install the matching `tensorflow` GPU wheel instead. `reportlab==4.4.10`, `Pillow==11.3.0` and `gradio==5.49.1` are pinned to the mutually compatible versions actually used (`pip check` clean).
@@ -297,7 +298,7 @@ run_paveguard.bat --help      :: show configuration
 
 **Hardware:** CPU-only in the pinned environment (`tensorflow-cpu==2.22.0` — no GPU device is visible to TensorFlow on this machine); about 1 GB RAM, model load ≈ 1.5 s, steady-state inference ≈ 230 ms per image (first call ≈ 320 ms including one-off tracing).
 
-**Verification of this build:** `python -m pytest tests/ -q` → **153 passed** (65 baseline demo/classification tests + 88 MVP tests; the original demo's 17 tests are unchanged and still green). Original demo browser QA with Playwright (Firefox) at 1440×1000 and 390×844 → 29/29 checks: gallery select and preview, four probability rows with threshold markers and text badges, ground truth kept separate from predictions, upload workflow, invalid upload rejected with a friendly message (no bars, no error toast, no filesystem paths), Clear, 3 consecutive re-inferences, no page or console errors, and no horizontal overflow at either viewport. App probabilities for the difficult gallery images match the recorded `failure_cases.json` values to within 0.0055. Details: `app/README.md`. MVP browser QA → **47/47 checks** (`scripts/qa_mvp_browser.js`); evidence: `reports/product-mvp/test-evidence.md`.
+**Verification of this build:** `python -m pytest tests/ -q` → **185 passed** (65 baseline demo/classification tests + 120 MVP tests; the original demo's 17 tests are unchanged and still green). Original demo browser QA with Playwright (Firefox) at 1440×1000 and 390×844 → 29/29 checks: gallery select and preview, four probability rows with threshold markers and text badges, ground truth kept separate from predictions, upload workflow, invalid upload rejected with a friendly message (no bars, no error toast, no filesystem paths), Clear, 3 consecutive re-inferences, no page or console errors, and no horizontal overflow at either viewport. App probabilities for the difficult gallery images match the recorded `failure_cases.json` values to within 0.0055. Details: `app/README.md`. MVP browser QA → **58/58 checks** (`scripts/qa_mvp_browser.js`); evidence: `reports/product-mvp/test-evidence.md`.
 
 ---
 

@@ -37,7 +37,9 @@ app/app.py                      Gradio app (single process)
 src/paveguard/field/            new MVP package (all new logic)
 ├── geo.py                      coordinate/timestamp validation, GPS source rules
 ├── store.py                    SQLite store + content-addressed image files
-└── export.py                   CSV and GeoJSON builders
+├── export.py                   CSV and GeoJSON builders
+└── video.py                    (P4) video probing + interval frame sampling,
+                                exact-byte-hash duplicate suppression
 
 src/paveguard/classification/   FROZEN Baseline V1 (untouched)
 └── predict.py                  load_saved_model / preprocess_image_bytes / predict_array
@@ -96,7 +98,26 @@ overridable with `PAVEGUARD_DB`. The images directory and exports
 directory are derived from the resolved DB path, so tests and custom
 deployments never write into the repo tree.
 
-## 5. Map & offline behaviour
+## 5. Video flow (P4)
+
+1. **Upload** — `probe_video` validates size (≤200 MB) and readability
+   (OpenCV containers: MP4/AVI/MOV) and reports duration/fps/dimensions.
+2. **Sample** — `sample_video` decodes sequentially (no seeking, so
+   offsets are exact presentation times) and keeps one frame every
+   *interval* seconds (0.1–3600 s, max 200 frames). Exact-duplicate
+   frame bytes (e.g. a static shot) are suppressed at sampling time;
+   the store's content-hash window provides a second layer on save.
+3. **Analyse** — each sampled frame runs through the same frozen
+   Baseline V1 pipeline as Tab 1/Tab 2; the UI generator yields
+   `Analyzing frame i/N` progress after every frame.
+4. **Save** — `video_save` persists each unique frame as its own
+   observation sharing the single location/timestamp entered in the
+   form (same `_resolve_timestamp` / `_resolve_location` rules as the
+   image path); the frame offset is recorded in the notes
+   (`video frame t=X.Xs`). GPS/timestamp problems abort before any
+   row is written.
+
+## 6. Map & offline behaviour
 
 - Leaflet 1.9.4 + OpenStreetMap tiles from pinned CDNs.
 - If `window.L` is unavailable (offline/CDN blocked), the renderer
@@ -105,23 +126,26 @@ deployments never write into the repo tree.
 - Marker popups show only stored fields (id, timestamp, flagged classes,
   GPS source, verification status).
 
-## 6. Testing architecture
+## 7. Testing architecture
 
 - **Unit:** `tests/test_field_geo.py`, `test_field_store.py`,
-  `test_field_export.py` — validation, persistence, filters, injection
-  attempts, duplicate window, content-addressed storage, CSV/GeoJSON
-  geometry honesty.
-- **Workflow:** `tests/test_mvp_workflow.py` drives the exact handlers
-  wired into the Gradio UI end-to-end (real Baseline V1 inference,
-  temp DB via `PAVEGUARD_DB`).
+  `test_field_export.py`, `test_field_video.py` — validation,
+  persistence, filters, injection attempts, duplicate window,
+  content-addressed storage, CSV/GeoJSON geometry honesty, video
+  probe/sampling/dedup/parameter bounds.
+- **Workflow:** `tests/test_mvp_workflow.py` and
+  `tests/test_video_workflow.py` drive the exact handlers wired into
+  the Gradio UI end-to-end (real Baseline V1 inference, temp DB via
+  `PAVEGUARD_DB`).
 - **Regression:** `tests/test_app_demo.py` (17 baseline tests) proves
   the original demo behaviour is untouched.
 - **Browser:** `scripts/qa_mvp_browser.js` (Firefox/Playwright) —
-  43-check phase 1 workflow + 4-check phase 2 restart persistence,
-  including 6-viewport overflow and a console-error gate.
+  53-check phase 1 workflow (incl. the video block) + 5-check phase 2
+  restart persistence, including 6-viewport overflow and a
+  console-error gate.
 
-## 7. Explicit non-goals (MVP)
+## 8. Explicit non-goals (MVP)
 
 No backend/auth, no deployment, no SSA/government affiliation, no
-bounding boxes or severity, no video (P4), no YOLO (P5), no fabricated
-data of any kind.
+bounding boxes or severity, no YOLO (P5), no fabricated data of any
+kind.

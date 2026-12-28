@@ -1,7 +1,8 @@
 # PaveGuard MVP — Implementation Status
 
 **Date:** 2026-12-28 · **Baseline:** `a82136d` → HEAD (see `git log`)
-**Verdict:** Core MVP (P0–P3) implemented and fully tested. P4/P5 deferred.
+**Verdict:** Core MVP (P0–P3) and P4 video sampling implemented and fully
+tested. P5 (YOLO) deferred — CPU-only environment.
 
 ---
 
@@ -24,12 +25,17 @@
 | P3 CSV export | `export.rows_to_csv` → `DownloadButton` | unit tests + real browser download, file contains saved coordinates |
 | P3 GeoJSON export | `export.rows_to_geojson` | unit tests (`[lon,lat]`, null geometry) + real browser download with correct geometry |
 | Duplicate suppression (exact image within window) | `store.add(allow_duplicate=…)` | unit tests (suppressed → points at existing; override → new row; different hash → new row) + workflow test + duplicate status message |
+| P4 video upload + probe (size/type/fps validation) | `video.py probe_video` → `video_on_upload` | unit tests (missing/empty/non-video/oversized) + workflow tests + browser check (`Ready: … 2.0 s @ 24.0 fps`) |
+| P4 frame sampling at a chosen interval with exact offsets | `video.py sample_video` (sequential decode) | unit tests: offsets `[0.0, 0.5, 1.0, 1.5]` at 0.5 s, max-frames cap, interval > clip → first frame only, invalid params rejected |
+| P4 duplicate frame suppression (identical bytes) | hash-set at sampling + content-hash window in store | unit test: static 48-frame clip → 1 kept / 3 suppressed; workflow test; store re-save suppression with *Allow duplicate* override |
+| P4 per-frame progress UI | `video_analyze` generator yields `Analyzing frame i/N` | workflow test asserts per-frame yields + monotonic staged accumulation; browser check `Video analysis complete … 2 frame(s) analyzed` + populated results table |
+| P4 frames saved as observations (shared GPS/timestamp, offset in notes) | `video_save` (same `_resolve_timestamp`/`_resolve_location` rules) | workflow tests: persist, no-GPS, duplicate override, bad timestamp/partial GPS abort with 0 rows, device-source match; browser: map count `3 observation(s)`, detail shows `video frame t=1.0s` + coordinates |
 | Startup / launcher | `run_paveguard.sh` / `.bat` | `--check` exit 0; full launch 200; imports OK |
-| Automated test suite | `tests/` (4 new files) | **153 passed, 2 warnings** (`pytest -q`) |
-| Browser QA suite | `scripts/qa_mvp_browser.js` | **47/47 checks** (phase1 43 + phase2 4), no unexpected console errors |
+| Automated test suite | `tests/` (6 new files) | **185 passed, 2 warnings** (`pytest -q`) |
+| Browser QA suite | `scripts/qa_mvp_browser.js` | **58/58 checks** (phase1 53 + phase2 5), no unexpected console errors |
 | Responsive / no overflow | QA script | 1920/1440/1366/768/390/360 — all pass |
 | `.gitignore` runtime data | `data/paveguard/` | verified: no DB/images/exports committed |
-| Screenshots | `reports/product-mvp/screenshots/` | 7 committed, visually inspected (map marker at true fix, full evidence chain) |
+| Screenshots | `reports/product-mvp/screenshots/` | 9 committed, visually inspected (map marker at true fix, full evidence chain, video sampling + frame detail) |
 
 ## ⚠️ Implemented, not fully tested
 
@@ -46,13 +52,13 @@
 |---|---|
 | Verification status workflow | Set + persisted + shown in detail; **no bulk review UI, no reviewer identity, no audit trail** (single-user demo) |
 | Map | Real coordinates, filters, zoom-fit, offline text fallback. **No clustering, no basemap choice, no drawing/measuring tools** |
+| Video sampling (P4) | Interval-based sampling with exact offsets, dedup and progress. **No scene-change detection, no per-frame timestamps (frames share the entered save time; offset lives in notes), no UI grouping of frames from one clip** |
 | `allowed_paths` file serving | Covers the default runtime dir and the `PAVEGUARD_DB` parent; arbitrary paths intentionally not served |
 
 ## ❌ Not implemented (by scope decision)
 
 | Item | Reason |
 |---|---|
-| P4 video frame sampling / progress | Deferred — P0–P3 core had to be solid first; see roadmap |
 | P5 YOLO/Ultralytics detection experiment | Deferred — TF and torch wheels in this environment are **CPU-only**; training would be impractical here. Classifier outputs are never presented as boxes |
 | Backend, auth, multi-user, cloud sync | Explicitly out of scope (demo-first, local-only) |
 | Deployment / domain / remote push | Prohibited without explicit authorisation (repo has 0 remotes) |
@@ -61,12 +67,12 @@
 
 ## 🔮 Future work (next milestone candidates)
 
-1. **P4 — video support:** frame sampling at a chosen interval,
-   duplicate suppression already in place (content hash), per-frame
-   progress UI, video → observation linking.
-2. **P5 — detection experiment:** YOLO/Ultralytics on GPU hardware;
+1. **P5 — detection experiment:** YOLO/Ultralytics on GPU hardware;
    results kept strictly separate from classifier output.
-3. One-click export (custom component or browser download endpoint).
-4. Observation edit/delete with confirm dialog; bulk verification.
+2. One-click export (custom component or browser download endpoint).
+3. Observation edit/delete with confirm dialog; bulk verification.
+4. Video refinements: per-frame timestamps instead of a shared save
+   time, video ↔ observation grouping in the UI, background sampling
+   for long clips.
 5. Offline tile caching for true field use; map clustering at scale.
 6. Report PDF export; time-range slider on the map.
