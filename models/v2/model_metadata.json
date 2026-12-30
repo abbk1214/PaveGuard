@@ -1,0 +1,87 @@
+{
+  "name": "PaveGuard Road-Damage Classifier V2",
+  "framework": "TensorFlow/Keras Sequential",
+  "architecture": "efficientnet_b0",
+  "seed": 20241208,
+  "model_version": "efficientnet-b0-v2-seed20241208-192px",
+  "selected_run": "efficientnet_b0_v2_seed20241208",
+  "role": "Optional higher-accuracy variant. The frozen baseline V1 in models/model.keras remains the default and is untouched.",
+  "model_file": "models/v2/model.keras",
+  "model_sha256": "aa5426b38c8dff72a1496ff64c98a2d839544871c6c5e31282c7dbfc1e6095b9",
+  "model_size_mb": 40.432,
+  "parameters": {
+    "total_parameters": 4054695,
+    "trainable_parameters": 3160864,
+    "non_trainable_parameters": 893831
+  },
+  "image_size": 192,
+  "classes": [
+    "D00",
+    "D10",
+    "D20",
+    "D40"
+  ],
+  "class_names": {
+    "D00": "longitudinal crack",
+    "D10": "transverse crack",
+    "D20": "alligator crack",
+    "D40": "pothole"
+  },
+  "thresholds": {
+    "D00": 0.5,
+    "D10": 0.4,
+    "D20": 0.65,
+    "D40": 0.5
+  },
+  "threshold_source": "validation F1 grid search (frozen before test evaluation)",
+  "training": {
+    "batch_size": 32,
+    "phase_a_epochs": 12,
+    "phase_b_epochs": 15,
+    "head_learning_rate": 0.001,
+    "finetune_learning_rate": 0.0001,
+    "class_balanced_sample_weights": {
+      "D00": 1.2875943183898926,
+      "D10": 3.0646493434906006,
+      "D20": 4.341166019439697,
+      "D40": 8.078341484069824
+    },
+    "augmentation": "v2-flip-photometric-noise-blur-zoom",
+    "cache_train": false,
+    "training_minutes": 200.83728562733333,
+    "tensorflow_version": "2.22.0",
+    "keras_version": "3.16.0"
+  },
+  "metrics": {
+    "val_macro_f1": 0.6696810133684948,
+    "in_country_test_macro_f1": 0.6751182878798713,
+    "in_country_test_macro_precision": 0.6223808281232441,
+    "in_country_test_macro_recall": 0.7401311888184395,
+    "in_country_test_min_class_f1": 0.5658536585365853,
+    "in_country_test_min_class_recall": 0.6062717770034843,
+    "held_out_macro_f1": 0.21066596346674166,
+    "held_out_macro_precision": 0.17688486103599435,
+    "held_out_macro_recall": 0.3002212375270332,
+    "inference_latency_ms_batch_1": 66.63048103132496
+  },
+  "baseline_comparison": {
+    "baseline_model_version": "baseline-v1:efficientnet_b0_seed20241208",
+    "baseline_in_country_test_macro_f1": 0.6238454925401106,
+    "baseline_held_out_macro_f1": 0.184781641520888,
+    "baseline_model_size_mb": 16.317,
+    "baseline_inference_latency_ms_batch_1": 21.62097812470165,
+    "v2_minus_baseline_test_macro_f1": 0.0512727953397607,
+    "v2_minus_baseline_held_out_macro_f1": 0.02588432194585366,
+    "source": "reports/experiments/comparison.md"
+  },
+  "limitations": [
+    "Held-out-country macro-F1 remains far below the in-country figure; cross-country generalisation is not solved.",
+    "Larger and slower than baseline V1 (see model_size_mb and inference_latency_ms_batch_1).",
+    "Image-level multi-label classification only \u2014 no localisation, severity, cost or safety assessment."
+  ],
+  "dataset": {
+    "name": "RDD2022",
+    "doi": "10.6084/m9.figshare.21431547.v1",
+    "licence": "CC BY-SA 4.0"
+  }
+}

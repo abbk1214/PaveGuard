@@ -1,0 +1,279 @@
+"""Baseline error analysis: where and why does the classifier miss damage?
+
+Runs a saved run's model over the committed validation / in-country test /
+held-out-country partitions and produces an evidence-backed report:
+
+* per-class precision / recall / F1 and confusion counts per partition,
+* false-negative breakdown by country subset,
+* false-negative diagnostics (distance to threshold, brightness, blur,
+  native resolution) so systematic misses are visible, not anecdotal,
+* a few genuine example images of missed detections.
+
+Nothing here tunes thresholds or modifies any model — it is a read-only
+audit of an existing run. Output goes to ``reports/model-improvement/``.
+
+Usage
+-----
+    python scripts/audit_false_negatives.py \
+        --run reports/experiments/runs/efficientnet_b0_seed20241208 \
+        --root data/raw/RDD2022 \
+        --index reports/experiments/classification-index.json \
+        --out reports/model-improvement
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from paveguard.classification.data import CLASSES  # noqa: E402
+from paveguard.classification.evaluate import (  # noqa: E402
+    predict_probabilities,
+    targets_matrix,
+)
+from paveguard.classification.labels import records_from_index  # noqa: E402
+
+NEAR_MISS_MARGIN = 0.10  # a miss with p >= threshold - margin counts as near
+EXAMPLES_PER_CLASS = 4
+
+
+def _metrics(truth: np.ndarray, pred: np.ndarray) -> dict[str, dict[str, float]]:
+    """Per-class binary confusion metrics from boolean matrices."""
+    out: dict[str, dict[str, float]] = {}
+    for index, name in enumerate(CLASSES):
+        t = truth[:, index] > 0.5
+        p = pred[:, index].astype(bool)
+        tp = int(np.sum(p & t))
+        fp = int(np.sum(p & ~t))
+        fn = int(np.sum(~p & t))
+        tn = int(np.sum(~p & ~t))
+        precision = tp / (tp + fp) if tp + fp else 0.0
+        recall = tp / (tp + fn) if tp + fn else 0.0
+        f1 = (
+            2 * precision * recall / (precision + recall)
+            if precision + recall
+            else 0.0
+        )
+        out[name] = {
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "tn": tn,
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+            "support": int(np.sum(t)),
+        }
+    return out
+
+
+def _diagnose(image_path: str, probability: float, threshold: float) -> dict:
+    """Brightness / blur / resolution diagnostics for one false negative."""
+    image = cv2.imread(image_path, cv2.IMREAD_COLOR)
+    if image is None:
+        return {"readable": False}
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    return {
+        "readable": True,
+        "brightness": float(gray.mean()),
+        "blur_var": float(cv2.Laplacian(gray, cv2.CV_64F).var()),
+        "width": int(image.shape[1]),
+        "height": int(image.shape[0]),
+        "probability": round(probability, 4),
+        "threshold": threshold,
+        "gap": round(threshold - probability, 4),
+        "near_miss": bool(probability >= threshold - NEAR_MISS_MARGIN),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--index", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--partitions",
+        default="val,test,held_out",
+        help="Comma-separated partitions to audit.",
+    )
+    args = parser.parse_args()
+
+    run_info = json.loads((args.run / "run.json").read_text(encoding="utf-8"))
+    image_size = int(run_info["config"]["image_size"])
+    thresholds = {
+        name: float(run_info["thresholds"][name]) for name in CLASSES
+    }
+
+    import tensorflow as tf
+
+    model = tf.keras.models.load_model(str(args.run / "model.keras"), compile=False)
+    records = records_from_index(args.index, args.root)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    example_dir = args.out / "fn_examples"
+    example_dir.mkdir(parents=True, exist_ok=True)
+
+    report: dict = {
+        "run": str(args.run),
+        "model_version": run_info.get("model_version", "unknown"),
+        "image_size": image_size,
+        "thresholds": thresholds,
+        "near_miss_margin": NEAR_MISS_MARGIN,
+        "partitions": {},
+    }
+    lines: list[str] = [
+        "# Baseline error analysis — false negatives and false positives",
+        "",
+        f"**Run:** `{args.run}` · **input {image_size}×{image_size}** · "
+        f"thresholds (validation-tuned, frozen): "
+        + ", ".join(f"{n}={thresholds[n]:g}" for n in CLASSES),
+        "",
+        "Generated by `scripts/audit_false_negatives.py` — read-only; no model "
+        "or threshold was modified.",
+        "",
+    ]
+
+    for partition in args.partitions.split(","):
+        partition = partition.strip()
+        if partition not in records:
+            continue
+        recs = records[partition]
+        probs = predict_probabilities(model, recs, image_size=image_size)
+        truth = targets_matrix(recs)
+        pred = probs >= np.array([thresholds[n] for n in CLASSES])
+        per_class = _metrics(truth, pred)
+
+        # FN / FP breakdown by country subset.
+        fn_by_subset: dict[str, Counter] = defaultdict(Counter)
+        fp_by_subset: dict[str, Counter] = defaultdict(Counter)
+        for row, rec in enumerate(recs):
+            for index, name in enumerate(CLASSES):
+                if not pred[row, index] and truth[row, index]:
+                    fn_by_subset[name][rec["subset"]] += 1
+                if pred[row, index] and not truth[row, index]:
+                    fp_by_subset[name][rec["subset"]] += 1
+
+        # Diagnostics for every false negative.
+        fn_diag: dict[str, list[dict]] = {name: [] for name in CLASSES}
+        for row, rec in enumerate(recs):
+            for index, name in enumerate(CLASSES):
+                if not pred[row, index] and truth[row, index]:
+                    fn_diag[name].append(
+                        {"path": rec["relative_path"], **_diagnose(
+                            rec["image_path"], float(probs[row, index]),
+                            thresholds[name],
+                        )}
+                    )
+
+        macro_f1 = float(np.mean([per_class[n]["f1"] for n in CLASSES]))
+        report["partitions"][partition] = {
+            "images": len(recs),
+            "macro_f1": macro_f1,
+            "per_class": per_class,
+            "fn_by_subset": {n: dict(c) for n, c in fn_by_subset.items()},
+            "fp_by_subset": {n: dict(c) for n, c in fp_by_subset.items()},
+            "fn_diagnostics": fn_diag,
+        }
+
+        lines += [
+            f"## Partition `{partition}` — {len(recs)} images, macro-F1 {macro_f1:.3f}",
+            "",
+            "| Class | Support | TP | FP | FN | Precision | Recall | F1 |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+        for name in CLASSES:
+            m = per_class[name]
+            lines.append(
+                f"| {name} | {m['support']} | {m['tp']} | {m['fp']} | "
+                f"{m['fn']} | {m['precision']:.3f} | {m['recall']:.3f} | "
+                f"{m['f1']:.3f} |"
+            )
+        lines.append("")
+
+        # False-negative deep dive.
+        lines += [
+            "### False negatives by class",
+            "",
+            "| Class | FN total | Near-miss (p ≥ thr − "
+            f"{NEAR_MISS_MARGIN:g}) | Confident misses | Mean gap | "
+            "Mean brightness | Mean blur var |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for name in CLASSES:
+            diags = [d for d in fn_diag[name] if d.get("readable")]
+            if not diags:
+                lines.append(f"| {name} | 0 | 0 | 0 | — | — | — |")
+                continue
+            near = sum(1 for d in diags if d["near_miss"])
+            gaps = [d["gap"] for d in diags]
+            lines.append(
+                f"| {name} | {len(diags)} | {near} | {len(diags) - near} | "
+                f"{float(np.mean(gaps)):.3f} | "
+                f"{float(np.mean([d['brightness'] for d in diags])):.0f} | "
+                f"{float(np.mean([d['blur_var'] for d in diags])):.0f} |"
+            )
+        lines.append("")
+        for name in CLASSES:
+            if fn_by_subset[name]:
+                lines.append(
+                    f"- **{name}** FN by country: "
+                    + ", ".join(
+                        f"{k}={v}"
+                        for k, v in sorted(
+                            fn_by_subset[name].items(), key=lambda kv: -kv[1]
+                        )
+                    )
+                )
+        lines.append("")
+
+        # Genuine example images of missed detections (copied for evidence).
+        for name in CLASSES:
+            diags = [d for d in fn_diag[name] if d.get("readable")]
+            if not diags:
+                continue
+            # Show the most confident misses first (largest gap).
+            diags.sort(key=lambda d: -d["gap"])
+            for rank, diag in enumerate(diags[:EXAMPLES_PER_CLASS], start=1):
+                src = args.root / diag["path"]
+                if not src.is_file():
+                    continue
+                suffix = "".join(src.suffixes) or ".jpg"
+                dest = example_dir / (
+                    f"{partition}_{name}_miss{rank}"
+                    f"_p{diag['probability']:.2f}{suffix}"
+                )
+                shutil.copy2(src, dest)
+
+    (args.out / "baseline-error-analysis.json").write_text(
+        json.dumps(report, indent=1), encoding="utf-8"
+    )
+    (args.out / "baseline-error-analysis.md").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+    print(f"Wrote {args.out / 'baseline-error-analysis.md'}")
+    print(f"Wrote {args.out / 'baseline-error-analysis.json'}")
+    print(f"Example FN images in {example_dir}")
+    for partition, data in report["partitions"].items():
+        print(
+            f"  {partition}: macro-F1={data['macro_f1']:.3f} "
+            + " ".join(
+                f"{n}(R={data['per_class'][n]['recall']:.3f})"
+                for n in CLASSES
+            )
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

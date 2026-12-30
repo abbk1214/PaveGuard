@@ -8,6 +8,7 @@ Thresholds frozen in `reports/research/ccp-protocol.md` (16 Dec 2026, before tra
 | efficientnet_b0_seed7 | efficientnet_b0 | 7 | 20 | 40.1 | 0.621 | 0.512 | 0.491 | 0.183 | 43.9 | 19.2 | 16.32 | 4,054,695 |
 | efficientnet_b0_seed19 | efficientnet_b0 | 19 | 20 | 41.5 | 0.629 | 0.524 | 0.564 | 0.173 | 45.6 | 20.4 | 16.32 | 4,054,695 |
 | efficientnet_b0_seed20241208 | efficientnet_b0 | 20241208 | 20 | 44.0 | 0.624 | 0.521 | 0.540 | 0.185 | 43.9 | 21.6 | 16.32 | 4,054,695 |
+| efficientnet_b0_v2_seed20241208 | efficientnet_b0 | 20241208 | 27 | 200.8 | 0.675 | 0.566 | 0.606 | 0.211 | 46.4 | 66.6 | 40.43 | 4,054,695 |
 | mobilenet_v2_seed20241208 | mobilenet_v2 | 20241208 | 17 | 21.4 | 0.622 | 0.531 | 0.610 | 0.140 | 48.2 | 15.0 | 9.24 | 2,263,108 |
 
 ## Requirement checks
@@ -18,6 +19,7 @@ Thresholds frozen in `reports/research/ccp-protocol.md` (16 Dec 2026, before tra
 | efficientnet_b0_seed7 | FAIL | PASS | FAIL | FAIL | FAIL | PASS | PASS | PASS |
 | efficientnet_b0_seed19 | FAIL | PASS | PASS | FAIL | FAIL | PASS | PASS | PASS |
 | efficientnet_b0_seed20241208 | FAIL | PASS | PASS | FAIL | FAIL | PASS | PASS | PASS |
+| efficientnet_b0_v2_seed20241208 | PASS | PASS | PASS | FAIL | FAIL | FAIL | PASS | PASS |
 | mobilenet_v2_seed20241208 | FAIL | PASS | PASS | FAIL | FAIL | PASS | PASS | PASS |
 
 **Selection rule:** R4-compliant candidate with highest held-out-country macro-F1 among those meeting R1/R2; if none meets R1/R2, best R4-compliant held-out macro-F1 with shortfalls reported.
@@ -32,5 +34,6 @@ Thresholds frozen in `reports/research/ccp-protocol.md` (16 Dec 2026, before tra
 | efficientnet_b0 | 7 | 20 | 40.1 | 0.621 | 0.183 | 19.2 | 16.32 |
 | efficientnet_b0 | 19 | 20 | 41.5 | 0.629 | 0.173 | 20.4 | 16.32 |
 | efficientnet_b0 | 20241208 | 20 | 44.0 | 0.624 | 0.185 | 21.6 | 16.32 |
+| efficientnet_b0 | 20241208 | 27 | 200.8 | 0.675 | 0.211 | 66.6 | 40.43 |
 
-Across seeds for `efficientnet_b0` (n=3): in-country macro-F1 mean 0.625 (sd 0.004); held-out macro-F1 mean 0.180 (sd 0.006).
+Across seeds for `efficientnet_b0` (n=4): in-country macro-F1 mean 0.637 (sd 0.025); held-out macro-F1 mean 0.188 (sd 0.016).
