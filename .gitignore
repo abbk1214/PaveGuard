@@ -30,6 +30,10 @@ data/**/*.zip
 # PaveGuard MVP runtime data: local observation DB, stored evidence
 # images and CSV/GeoJSON exports (never committed — no fabricated data)
 data/paveguard/
+# YOLO conversion output: hard-linked images plus derived labels/caches —
+# regenerate with scripts/voc_to_yolo.py (the machine-specific
+# data/yolo/data.yaml holds an absolute held_out path anyway)
+data/yolo/
 *.pth
 *.pt
 *.onnx

@@ -1,0 +1,122 @@
+{
+  "model": "best",
+  "weights": "models/yolo/best.pt",
+  "weights_mb": 5.232,
+  "imgsz": 512,
+  "batch": 16,
+  "device": "0",
+  "timing_basis": "in-memory BGR array, warm, excludes disk I/O; host measurement",
+  "splits": {
+    "val": {
+      "images": 2534,
+      "mAP50": 0.3958709022878348,
+      "mAP50_95": 0.1927195934826998,
+      "precision_mean": 0.5442615452621772,
+      "recall_mean": 0.3572840256395672,
+      "per_class": {
+        "D00": {
+          "precision": 0.5732791495413951,
+          "recall": 0.39877303440192374,
+          "f1": 0.4703621262277965
+        },
+        "D10": {
+          "precision": 0.5870737206749588,
+          "recall": 0.3449101796407186,
+          "f1": 0.43453047287997
+        },
+        "D20": {
+          "precision": 0.5106343850376226,
+          "recall": 0.40273037542662116,
+          "f1": 0.45030854373540113
+        },
+        "D40": {
+          "precision": 0.5060589257947322,
+          "recall": 0.28272251308900526,
+          "f1": 0.36277286512797247
+        }
+      },
+      "results_dict": {
+        "metrics/precision(B)": 0.5442615452621772,
+        "metrics/recall(B)": 0.3572840256395672,
+        "metrics/mAP50(B)": 0.3958709022878348,
+        "metrics/mAP50-95(B)": 0.1927195934826998,
+        "fitness": 0.1927195934826998
+      }
+    },
+    "test": {
+      "images": 2534,
+      "mAP50": 0.3984411664930712,
+      "mAP50_95": 0.20069958401011023,
+      "precision_mean": 0.5164391466940084,
+      "recall_mean": 0.3674144287075859,
+      "per_class": {
+        "D00": {
+          "precision": 0.5106485161608477,
+          "recall": 0.3999123005164913,
+          "f1": 0.44854691551169956
+        },
+        "D10": {
+          "precision": 0.5727328981765138,
+          "recall": 0.3310682026604513,
+          "f1": 0.4195915473619537
+        },
+        "D20": {
+          "precision": 0.5605427827983912,
+          "recall": 0.46955128205128205,
+          "f1": 0.5110282473979472
+        },
+        "D40": {
+          "precision": 0.42183238964028064,
+          "recall": 0.2691259296021191,
+          "f1": 0.32860457957203343
+        }
+      },
+      "results_dict": {
+        "metrics/precision(B)": 0.5164391466940084,
+        "metrics/recall(B)": 0.3674144287075859,
+        "metrics/mAP50(B)": 0.3984411664930712,
+        "metrics/mAP50-95(B)": 0.20069958401011023,
+        "fitness": 0.20069958401011023
+      }
+    },
+    "held_out": {
+      "images": 2829,
+      "mAP50": 0.04201901718190923,
+      "mAP50_95": 0.014048830595714818,
+      "precision_mean": 0.0961983498040621,
+      "recall_mean": 0.12069821174098523,
+      "per_class": {
+        "D00": {
+          "precision": 0.17349317493939778,
+          "recall": 0.1325910931174089,
+          "f1": 0.15030925868660008
+        },
+        "D10": {
+          "precision": 0.13232547055066554,
+          "recall": 0.03759398496240601,
+          "f1": 0.05855293892043254
+        },
+        "D20": {
+          "precision": 0.054983879576254224,
+          "recall": 0.18633540372670807,
+          "f1": 0.08491193293027866
+        },
+        "D40": {
+          "precision": 0.02399087414993082,
+          "recall": 0.12627236515741797,
+          "f1": 0.04032103174495542
+        }
+      },
+      "results_dict": {
+        "metrics/precision(B)": 0.0961983498040621,
+        "metrics/recall(B)": 0.12069821174098523,
+        "metrics/mAP50(B)": 0.04201901718190923,
+        "metrics/mAP50-95(B)": 0.014048830595714818,
+        "fitness": 0.014048830595714818
+      }
+    }
+  },
+  "single_image_inference_ms": 19.51,
+  "inference_probe": "/home/abbk/Projects/DLLPRO/data/yolo/val/images/China_Drone_000008.jpg",
+  "note": "Ultralytics YOLO detector \u2014 object detection with bounding boxes, evaluated independently of the Baseline V1 image-level classifier. These are detection metrics, not classification metrics; the two models are not interchangeable."
+}

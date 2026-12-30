@@ -12,3 +12,28 @@
 ultralytics==8.4.230
 torch==2.15.0
 torchvision==0.29.2
+
+# ---------------------------------------------------------------------------
+# Round 2 (29-30 Dec 2026) — the detector shipped in this MVP
+#
+# The pins above are the historical Week 1 arm. The Ultralytics pipeline
+# actually used for `reports/experiments/yolo/` ran with:
+#
+#   ultralytics 8.4.230   torch 2.14.1+cu130   torchvision 0.29.1+cu130
+#   (CUDA build on the local GTX 1650; device chosen automatically by
+#    paveguard.detection.default_device(), CPU works with the same code)
+#
+# On a CUDA host install torch from the PyTorch index first, because the
+# +cu130 local version tag is not on PyPI:
+#
+#   pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+#   pip install ultralytics==8.4.230
+#
+# On a CPU-only host any recent torch/torchvision pair from PyPI works.
+#
+# Without these packages the demo still runs: `model_registry()` simply
+# reports the YOLO detector as unavailable instead of offering it.
+# Reproduce the detector with:
+#   python scripts/train_yolo.py --data data/yolo/data.yaml --models yolo11n \
+#       --epochs 16 --imgsz 512 --fraction 0.6 --batch 16 \
+#       --project reports/experiments/yolo
