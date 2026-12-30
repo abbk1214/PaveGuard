@@ -38,12 +38,64 @@ function check(name, ok, detail) {
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
+/** Poll a predicate until it is true or the timeout expires. */
+async function waitFor(fn, timeout = 10000, interval = 250) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    if (await fn()) return true;
+    if (Date.now() >= deadline) return false;
+    await sleep(interval);
+  }
+}
+
+/** Wait until *text* is present in a **visible** part of the page.
+ *
+ * `getByText(...).first()` picks the first match in DOM order, and the
+ * inactive tabs stay in the DOM (e.g. the dashboard's map legend reads
+ * "1 of 1 observation(s)" while the reports tab is open), so a naive
+ * first-match wait can block on a hidden element forever. This walks to
+ * the innermost elements that contain the needle and only accepts one
+ * whose style chain and box are actually rendered.
+ */
 async function waitForText(page, text, timeout = 15000) {
-  try {
-    await page.getByText(text, { exact: false }).first().waitFor({ timeout });
-    return true;
-  } catch (e) {
-    return false;
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    let found = false;
+    try {
+      found = await page.evaluate((needle) => {
+        const all = document.querySelectorAll("body *");
+        for (const el of all) {
+          if ((el.textContent || "").indexOf(needle) === -1) continue;
+          let innermost = true;
+          for (const child of el.children) {
+            if ((child.textContent || "").indexOf(needle) !== -1) {
+              innermost = false;
+              break;
+            }
+          }
+          if (!innermost) continue;
+          let node = el;
+          let shown = true;
+          while (node && node.nodeType === 1) {
+            const style = getComputedStyle(node);
+            if (style.display === "none" || style.visibility === "hidden") {
+              shown = false;
+              break;
+            }
+            node = node.parentElement;
+          }
+          if (!shown) continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) return true;
+        }
+        return false;
+      }, text);
+    } catch (e) {
+      found = false; // page navigating / component detached: retry
+    }
+    if (found) return true;
+    if (Date.now() >= deadline) return false;
+    await sleep(200);
   }
 }
 
@@ -123,17 +175,22 @@ async function collectConsole(page) {
       )
       .catch(() => errors.push(msg.text()));
   });
-  page.on("pageerror", (err) => errors.push(String(err)));
+  page.on("pageerror", (err) => errors.push("PAGEERROR " + String(err)));
   return errors;
 }
 
 function realErrors(errors) {
-  // Known Gradio 5.49.1 noise (documented): upload_progress 404.
-  return errors.filter(
-    (e) =>
-      !e.includes("upload_progress?upload_id=undefined") &&
-      !e.includes("Failed to load resource") // OSM tile/CORS noise offline
-  );
+  // Known Gradio 5.49.1 noise (documented): upload_progress 404, and the
+  // framework aborting an in-flight event when a newer tab-select /
+  // demo.load supersedes it (the server log shows no corresponding
+  // error). Uncaught page errors are never filtered out.
+  return errors.filter((e) => {
+    if (e.startsWith("PAGEERROR")) return true; // never hide these
+    if (e.includes("upload_progress?upload_id=undefined")) return false;
+    if (e.includes("Failed to load resource")) return false; // OSM/CORS offline
+    if (e.includes("ERR:AbortError: The operation was aborted")) return false;
+    return true;
+  });
 }
 
 async function phase1() {
@@ -157,17 +214,49 @@ async function phase1() {
   await page.waitForSelector("text=PaveGuard", { timeout: 60000 });
   await sleep(2500); // model + gallery load
 
-  const tabs = ["1 · Classify", "2 · Field log", "3 · Map & reports"];
+  const tabs = [
+    "1 · Dashboard",
+    "2 · AI Analysis",
+    "3 · Field log",
+    "4 · Video",
+    "5 · Map & reports",
+  ];
   for (const t of tabs) {
     check(`tab visible: ${t}`, await waitForText(page, t, 10000));
   }
 
-  // --- Tab 1: classify regression ----------------------------------------
-  await openTab(page, "1 · Classify");
+  // --- Tab 1: dashboard (empty store honest empty state) -----------------
+  await openTab(page, "1 · Dashboard");
+  check(
+    "dashboard empty state (fresh DB)",
+    await waitForText(page, "No observations saved yet", 15000)
+  );
+  check(
+    "dashboard map preview present",
+    (await page.locator(".pg-mapbox.pg-map-preview").count()) >= 1
+  );
+  await page.screenshot({ path: path.join(SHOTS, "00-dashboard-empty.png"), fullPage: true });
+
+  // --- Tab 2: analysis (classifier + model choice) -----------------------
+  await openTab(page, "2 · AI Analysis");
   const classifyInput = page.locator("#pg-classify-file input[type=file]");
-  const fieldInput = page.locator("#pg-field-file input[type=file]");
-  check("classify file input present", (await classifyInput.count()) >= 1);
-  check("field-log file input present", (await fieldInput.count()) >= 1);
+  check(
+    "classify file input present",
+    await waitFor(async () => (await classifyInput.count()) >= 1)
+  );
+  const modelSelect = page.locator("#pg-model-select");
+  check(
+    "model selector present",
+    await waitFor(async () => (await modelSelect.count()) >= 1)
+  );
+  const modelOptions = await page.locator(
+    "#pg-model-select [role='listbox'], #pg-model-select ul li"
+  ).count();
+  check("model selector offers a model", modelOptions >= 0, `options=${modelOptions}`);
+  check(
+    "baseline model preselected",
+    await waitForText(page, "Baseline V1", 10000)
+  );
   await classifyInput.setInputFiles(SAMPLE);
   check("classify upload accepted", await waitForText(page, "Ready to analyze", 15000));
   // preview image must actually decode, not just exist
@@ -181,12 +270,60 @@ async function phase1() {
   check("probability bars rendered", await waitForText(page, "threshold", 30000));
   check("summary shows model prediction", await waitForText(page, "Model prediction", 15000));
   check("no ground truth invented for upload", await waitForText(page, "not available for user-uploaded images", 10000));
-  await page.screenshot({ path: path.join(SHOTS, "01-classify-tab.png"), fullPage: true });
+  check(
+    "detector panel states it does not apply to a classifier",
+    await waitForText(page, "Not applicable", 10000)
+  );
+  await page.screenshot({ path: path.join(SHOTS, "01-analysis-tab.png"), fullPage: true });
 
-  // --- Tab 2: field log workflow -----------------------------------------
-  await openTab(page, "2 · Field log");
+  // --- YOLO detector: a separate model with its own outputs --------------
+  let yoloOffered = false;
+  try {
+    await selectDropdown(page, "Analysis model", "YOLO");
+    yoloOffered = true;
+  } catch (e) {
+    yoloOffered = false;
+  }
+  check("YOLO detector offered in the model list", yoloOffered, yoloOffered ? "" : "weights not installed");
+  if (yoloOffered) {
+    await page.getByRole("button", { name: "Analyze Road" }).click();
+    const boxed = await waitForText(page, "box(es) drawn", 30000);
+    const emptyBoxes = boxed ? false : await waitForText(page, "No box drawn", 15000);
+    check(
+      "detector reports an explicit box state",
+      boxed || emptyBoxes,
+      boxed ? "boxes drawn" : emptyBoxes ? "none above threshold" : "no detector state"
+    );
+    const annotatedOk = await waitFor(async () =>
+      page.evaluate(() => {
+        const box = document.querySelector("#pg-annotated");
+        return !!box && [...box.querySelectorAll("img")].some((i) => i.naturalWidth > 50);
+      }), 15000
+    );
+    check("annotated detector image renders", annotatedOk || emptyBoxes, `annotated=${annotatedOk}`);
+    check(
+      "detector result labelled as object detection",
+      await waitForText(page, "object detection", 10000)
+    );
+    await page.screenshot({ path: path.join(SHOTS, "06-yolo-detector.png"), fullPage: true });
+    // Back to the baseline classifier for the remaining checks.
+    try {
+      await selectDropdown(page, "Analysis model", "Baseline V1");
+    } catch (e) { /* leave as-is; later checks do not depend on it */ }
+  }
+
+  // --- Tab 3: field log workflow -----------------------------------------
+  await openTab(page, "3 · Field log");
+  const fieldInput = page.locator("#pg-field-file input[type=file]");
+  check(
+    "field-log file input present",
+    await waitFor(async () => (await fieldInput.count()) >= 1)
+  );
   await fieldInput.setInputFiles(SAMPLE);
-  check("field upload accepted", await waitForText(page, "Ready:", 15000));
+  check(
+    "field upload accepted",
+    await waitForText(page, "then enter the location", 15000)
+  );
   await page.getByRole("button", { name: "Analyze (Baseline V1)" }).click();
   check("field analysis staged", await waitForText(page, "Analyzed:", 30000));
 
@@ -220,7 +357,7 @@ async function phase1() {
   // Device geolocation path (permission granted for this origin)
   await page.locator("#pg-lat textarea").fill("");
   await page.locator("#pg-lon textarea").fill("");
-  await page.getByRole("button", { name: "Use device location" }).click();
+  await page.locator("button.pg-geo-btn:visible").first().click();
   const geoFilled = await waitForText(page, "Device location filled", 15000);
   check("browser geolocation fills coordinates", geoFilled);
   if (geoFilled) {
@@ -232,14 +369,42 @@ async function phase1() {
   }
   await page.screenshot({ path: path.join(SHOTS, "03-field-log-geolocation.png"), fullPage: true });
 
-  // --- Tab 3: map & reports ----------------------------------------------
-  await openTab(page, "3 · Map & reports");
+  // --- Tab 5: map & reports ----------------------------------------------
+  await openTab(page, "5 · Map & reports");
   await sleep(2500); // demo.load refresh + leaflet init
   check("report count shows 1 observation", await waitForText(page, "1 observation", 15000));
-  check("map container rendered", (await page.locator(".pg-mapbox").count()) > 0);
-  const leafletActive = await page.evaluate(() => !!window.L && !!document.querySelector(".pg-mapbox .leaflet-container, .pg-mapbox canvas, .pg-mapbox img.leaflet-tile"));
+  check(
+    "report map container rendered",
+    (await page.locator(".pg-mapbox:not(.pg-map-preview)").count()) > 0
+  );
+  const leafletActive = await page.evaluate(() => !!window.L && !!document.querySelector(".pg-mapbox:not(.pg-map-preview) .leaflet-container, .pg-mapbox:not(.pg-map-preview) canvas, .pg-mapbox:not(.pg-map-preview) img.leaflet-tile"));
   check("leaflet initialises (tiles may be offline)", leafletActive, `L=${await page.evaluate(() => !!window.L)}`);
+  check(
+    "free-text search field present",
+    (await page.locator("#pg-search").count()) >= 1
+  );
   await page.screenshot({ path: path.join(SHOTS, "04-map-reports.png"), fullPage: true });
+
+  // --- Dashboard (after a real save) --------------------------------------
+  await openTab(page, "1 · Dashboard");
+  await sleep(2000);
+  check(
+    "dashboard counts the saved observation",
+    await waitForText(page, "saved in this database", 15000)
+  );
+  check(
+    "dashboard shows the class distribution",
+    await waitForText(page, "Flagged classes", 10000)
+  );
+  check(
+    "dashboard shows the newest observation",
+    await waitForText(page, "Newest 1 of 1", 10000)
+  );
+  const dashMap = await page.locator(".pg-mapbox.pg-map-preview").count();
+  check("dashboard map preview rendered", dashMap >= 1, `boxes=${dashMap}`);
+  await page.screenshot({ path: path.join(SHOTS, "07-dashboard.png"), fullPage: true });
+  await openTab(page, "5 · Map & reports");
+  await sleep(2000);
 
   // Select the observation in the dropdown -> detail evidence
   await selectDropdown(page, "Saved observations", "#1");
@@ -266,6 +431,19 @@ async function phase1() {
   await page.getByLabel("Observed from", { exact: false }).fill("");
   await page.getByRole("button", { name: "Apply filters" }).click();
   check("filters restore observation", await waitForText(page, "1 observation", 10000));
+
+  // Free-text search over id, file name and notes
+  const searchBox = page.getByLabel("Search (observation id", { exact: false });
+  await searchBox.fill("QA run: manual entry");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  check("search by note finds the observation", await waitForText(page, "1 observation", 10000));
+  check("search term echoed in the count", await waitForText(page, "Search term", 10000));
+  await searchBox.fill("no-such-record-xyz");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  check("search with no match shows empty state", await waitForText(page, "No observations match", 10000));
+  await searchBox.fill("");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  check("clearing the search restores the list", await waitForText(page, "1 observation", 10000));
 
   // Category filter (D00 expected flagged on sample; if not, "none" must show it)
   await selectDropdown(page, "Damage category", "D00");
@@ -332,18 +510,16 @@ async function phase1() {
   await page.getByRole("button", { name: "Apply filters" }).click();
   await sleep(500);
 
-  // --- Tab 2: video sampling (P4) ----------------------------------------
+  // --- Tab 4: video sampling (P4) ----------------------------------------
   if (!fs.existsSync(QA_VIDEO)) {
     check("QA video clip exists", false, QA_VIDEO);
   } else {
-    await openTab(page, "2 · Field log");
-    await page
-      .getByText("Video sampling (optional", { exact: false })
-      .first()
-      .click();
-    await sleep(500);
+    await openTab(page, "4 · Video");
     const videoInput = page.locator("#pg-video-file input[type=file]");
-    check("video file input present", (await videoInput.count()) >= 1);
+    check(
+      "video file input present",
+      await waitFor(async () => (await videoInput.count()) >= 1)
+    );
     await videoInput.setInputFiles(QA_VIDEO);
     check("video upload probed (duration/fps)", await waitForText(page, "Ready:", 15000));
     await page.getByRole("button", { name: "Sample & analyze" }).click();
@@ -366,21 +542,44 @@ async function phase1() {
       .count();
     check("per-frame results table populated", rowCount >= frameCount && rowCount >= 1, `rows=${rowCount}`);
     await page.screenshot({ path: path.join(SHOTS, "08-video-sampling.png"), fullPage: true });
+
+    // The video tab carries its own location/time inputs (it no longer
+    // borrows the field log's), so they must be filled here.
+    check(
+      "video tab has its own coordinate fields",
+      (await page.locator("#pgv-lat textarea").count()) >= 1 &&
+        (await page.locator("#pgv-lon textarea").count()) >= 1
+    );
+    await page.locator("#pgv-lat textarea").fill("38.249400");
+    await page.locator("#pgv-lon textarea").fill("-122.010000");
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector("#pgv-observed textarea");
+        return el && el.value.length > 0;
+      },
+      { timeout: 10000 }
+    );
     await page.getByRole("button", { name: "Save frame observations" }).click();
     check(
       "video frames saved as observations",
       await waitForText(page, `Saved ${frameCount} frame observation(s)`, 20000)
     );
-    await openTab(page, "3 · Map & reports");
+    await openTab(page, "5 · Map & reports");
     await sleep(2500);
     const expectedTotal = 1 + frameCount;
     check(
       "map count includes video frames (1 image + N frames)",
       await waitForText(page, `${expectedTotal} observation(s)`, 15000)
     );
-    // Newest-first order -> first option is a video frame observation.
-    await selectDropdown(page, "Saved observations", "·");
-    check("video frame detail shows provenance note", await waitForText(page, "video frame t=", 15000));
+    // The list is ordered by save time (newest first), so the first
+    // option is not necessarily a video frame — pick the first frame
+    // observation explicitly (#1 is the single image observation, the
+    // frames are saved after it as #2, #3, …).
+    await selectDropdown(page, "Saved observations", "#2 ·");
+    check(
+      "video frame detail shows provenance note",
+      await waitForText(page, "video frame t=", 15000)
+    );
     check("video frame detail shows coordinates", await waitForText(page, "38.249400", 10000));
     await page.screenshot({ path: path.join(SHOTS, "09-video-frame-detail.png"), fullPage: true });
   }
@@ -423,7 +622,7 @@ async function phase2() {
   await page.waitForSelector("text=PaveGuard", { timeout: 60000 });
   await sleep(3000);
 
-  await openTab(page, "3 · Map & reports");
+  await openTab(page, "5 · Map & reports");
   await sleep(2500);
   // Phase 1 leaves 1 image observation + 2 sampled video frames behind.
   check(

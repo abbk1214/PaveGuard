@@ -156,6 +156,14 @@ def test_real_inference_on_every_sample(sample_name: str) -> None:
 
 
 def test_all_zero_wording_is_exact() -> None:
+    """A confident negative must say 'No damage class detected'.
+
+    The old phrasing ("no target damage category was flagged ... does not
+    establish that road is clean or safe") was replaced because the
+    requirement is to never imply the road is clear. This string is
+    asserted exactly so a regression cannot quietly reintroduce the old
+    wording.
+    """
     result = {
         "predicted_classes": [],
         "probabilities": {name: 0.01 for name in CLASSES},
@@ -163,9 +171,35 @@ def test_all_zero_wording_is_exact() -> None:
     }
     summary, _, _, _ = app.format_outputs(result, 12.0, {}, None)
     assert summary == (
-        "**No target damage category was flagged by the model. This does "
-        "not establish that road is clean or safe.**"
+        "**No damage class detected.** None of the four supported classes "
+        "reached its validation-tuned threshold, so nothing is flagged. "
+        "That is a statement about this model on this image only — a "
+        "prediction can be wrong, so always inspect the road before "
+        "drawing any conclusion about it."
     )
+    assert summary == app.ALL_ZERO_MESSAGE
+    # Never claim the road is clear, clean or safe.
+    lowered = summary.lower()
+    for banned in ("road is clear", "road is clean", "road is safe",
+                   "no damage found", "road condition: good"):
+        assert banned not in lowered
+
+
+def test_near_threshold_result_is_flagged_as_uncertain() -> None:
+    """A probability within 0.10 of its threshold must not read as a clean
+    negative — it is reported as 'Uncertain — manual review recommended'."""
+    result = {
+        "predicted_classes": [],
+        # D20 sits 0.02 below its 0.20 threshold: a genuine near-miss.
+        "probabilities": {"D00": 0.01, "D10": 0.05, "D20": 0.18, "D40": 0.01},
+        "thresholds": dict(EXPECTED_THRESHOLDS),
+    }
+    summary, _, _, _ = app.format_outputs(result, 12.0, {}, None)
+    assert summary.startswith("**Uncertain — manual review recommended.**")
+    assert "**D20**" in summary
+    assert "manual review" in summary
+    # ...and it must still not claim the road is clear.
+    assert "clear" not in summary.lower()
 
 
 def test_ground_truth_shown_separately_for_gallery_item() -> None:

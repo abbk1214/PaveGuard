@@ -303,12 +303,16 @@ class ObservationStore:
         date_from: str | None,
         date_to: str | None,
         location: str | None,
+        search: str | None = None,
     ) -> tuple[str, list[Any]]:
         """Build a parameterised WHERE clause for list filtering.
 
         ``category`` matches a predicted class, ``"none"`` for images
         where no class was flagged. ``location`` is ``"with"``
         (coordinates present), ``"without"`` or ``None`` (all).
+        ``search`` is a free-text term matched (case-insensitively)
+        against the observation id, original filename and the field
+        note.
         """
         clauses: list[str] = []
         params: list[Any] = []
@@ -335,6 +339,14 @@ class ObservationStore:
             clauses.append("latitude IS NULL")
         elif location is not None:
             raise ValueError(f"Unknown location filter: {location!r}")
+        if search and str(search).strip():
+            term = f"%{str(search).strip().lower()}%"
+            clauses.append(
+                "(lower(image_ref) LIKE ? OR lower(COALESCE(notes, '')) "
+                "LIKE ? OR CAST(id AS TEXT) = ?)"
+            )
+            # The id match uses the raw term so "#3" / "3" both work.
+            params.extend([term, term, str(search).strip()])
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         return where, params
 
@@ -345,10 +357,13 @@ class ObservationStore:
         date_from: str | None = None,
         date_to: str | None = None,
         location: str | None = None,
+        search: str | None = None,
         limit: int | None = None,
     ) -> list[dict[str, Any]]:
         """List observations, newest first, with optional filters."""
-        where, params = self._where(category, date_from, date_to, location)
+        where, params = self._where(
+            category, date_from, date_to, location, search
+        )
         sql = (
             "SELECT * FROM observations "
             f"{where} ORDER BY observed_at DESC, id DESC"
@@ -392,3 +407,56 @@ class ObservationStore:
         finally:
             conn.close()
         return [str(r["cls"]) for r in rows]
+
+    def stats(self, recent: int = 5) -> dict[str, Any]:
+        """Aggregates for the dashboard — one query per section, no drift.
+
+        Returns totals, per-class flag counts, GPS coverage, verification
+        counts, the observed-date range and the newest observations.
+        Everything is computed from the live store; nothing is estimated.
+        """
+        conn = self.connect()
+        try:
+            totals = conn.execute(
+                "SELECT COUNT(*) AS n, "
+                "MIN(observed_at) AS first_at, MAX(observed_at) AS last_at "
+                "FROM observations"
+            ).fetchone()
+            per_class = conn.execute(
+                "SELECT value AS cls, COUNT(*) AS n FROM observations, "
+                "json_each(observations.predicted_classes) "
+                "GROUP BY value ORDER BY n DESC"
+            ).fetchall()
+            unflagged = conn.execute(
+                "SELECT COUNT(*) AS n FROM observations "
+                "WHERE predicted_classes = '[]'"
+            ).fetchone()
+            gps = conn.execute(
+                "SELECT COUNT(*) AS with_gps FROM observations "
+                "WHERE latitude IS NOT NULL AND longitude IS NOT NULL"
+            ).fetchone()
+            verification = conn.execute(
+                "SELECT verification_status AS status, COUNT(*) AS n "
+                "FROM observations GROUP BY verification_status"
+            ).fetchall()
+            latest = conn.execute(
+                "SELECT * FROM observations "
+                "ORDER BY observed_at DESC, id DESC LIMIT ?",
+                (max(0, int(recent)),),
+            ).fetchall()
+        finally:
+            conn.close()
+
+        return {
+            "total": int(totals["n"]),
+            "first_observed_at": totals["first_at"],
+            "last_observed_at": totals["last_at"],
+            "by_class": {str(r["cls"]): int(r["n"]) for r in per_class},
+            "unflagged": int(unflagged["n"]),
+            "with_gps": int(gps["with_gps"]),
+            "without_gps": int(totals["n"]) - int(gps["with_gps"]),
+            "by_verification": {
+                str(r["status"]): int(r["n"]) for r in verification
+            },
+            "recent": _normalise_rows(latest),
+        }
