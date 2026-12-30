@@ -97,3 +97,20 @@ the UI: the app surfaces these states in its own messaging.
   images, and stored content-addressed with atomic writes.
 - Out of scope by requirement: never collect SSNs, dates of birth,
   medical records, claim numbers or any personal/sensitive data.
+
+---
+
+## Round 2 additions (2026-12-30)
+
+1. **Domain shift is the dominant limitation of both models.** On the held-out country (Czech Republic) the classifier's macro-F1 falls from 0.675 (V2, in-country) to 0.211 and the detector's mAP50 from 0.398 to 0.042. Nothing in this repository should be read as a cross-country result.
+2. **V2 is optional and larger.** 40.43 MB vs 16.32 MB, 66.6 ms vs 21.6 ms per image; it fails the pre-registered R4 size budget (≤ 25 MB), which is why Baseline V1 remains the default selection.
+3. **The detector is recall-limited.** Test recall 0.367 at the untuned ultralytics default (conf 0.25 / IoU 0.7): most damage instances are *not* localised. "No boxes" is therefore never presented as "no damage".
+4. **Detector weights are not committed.** `*.pt` is git-ignored by repository policy, so a fresh clone needs `scripts/train_yolo.py` (or a copied `models/yolo/best.pt`) before the detector appears in the UI. The app reports it as unavailable rather than failing.
+5. **`data/yolo/` is not committed** either — it is hard-linked images plus derived labels (≈19 700 files) regenerable with `scripts/voc_to_yolo.py`; `data/yolo/data.yaml` also contains a machine-specific absolute `held_out` path.
+6. **Model metrics are single-run.** One seed for V2 and one for yolo11n; the baseline has three seeds (documented). No confidence intervals are claimed.
+7. **The YOLO recipe is budget-limited** (16 epochs, 512 px, 60 % of the training data) — chosen because the original 60 ep × 640 px estimate was ~62 h/model on this hardware (the first attempt thrashed swap). Numbers are what that budget produced, not a state-of-the-art claim.
+8. **Video frames share one save time.** The frame offset lives in the notes (`video frame t=1.0s`); there is still no per-frame timestamp column or clip grouping.
+9. **Two console messages are known framework noise** and are filtered with comments in `scripts/qa_mvp_browser.js`: Gradio's `upload_progress` 404 and an `AbortError` raised when a newer tab-select/demo.load supersedes an in-flight event (the server log shows no corresponding error). Uncaught page errors are never filtered.
+10. **Accessibility is best-effort.** Gradio's semantics and focus styles are relied upon; no automated axe/contrast audit and no full keyboard walkthrough were run.
+11. **Map tiles come from the OpenStreetMap CDN** — offline the map degrades to an honest text list of coordinates (tested); no offline tile cache.
+12. **No thresholds were tuned to make any image trigger.** Classifier thresholds come from a validation-only grid search; detector conf/IoU are untuned defaults, and both are printed with every result.

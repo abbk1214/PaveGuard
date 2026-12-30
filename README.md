@@ -10,28 +10,43 @@
 
 ## 0. Product MVP — Road Damage Monitoring and Geospatial Reporting (2026-12)
 
-Beyond the course deliverables, this repository now contains a working **product MVP**: the frozen Baseline V1 classifier wrapped in a field workflow — **image upload → GPS-tagged observation → local database → interactive map → filtered reports → CSV/GeoJSON export**. It is a local-first client demo; nothing is deployed and no data leaves the machine.
+Beyond the course deliverables, this repository now contains a working **product MVP**: the frozen Baseline V1 classifier wrapped in a field workflow — **image upload → model choice → GPS-tagged observation → local database → interactive map → filtered reports → CSV/GeoJSON export** — plus a separately versioned improved classifier (V2) and an independent Ultralytics YOLO object detector. It is a local-first client demo; nothing is deployed and no data leaves the machine.
 
-### Features
+### Features (five tabs)
 
 | Tab | What it does |
 | --- | --- |
-| **1 · Classify (Baseline V1)** | The original demo, unchanged: upload or gallery sample → four-class probability bars vs frozen thresholds, ground truth, measured inference time |
-| **2 · Field log** | Upload a road photograph → run Baseline V1 → enter **manual lat/lon** or click **Use device location** (`navigator.geolocation`) → timestamp (validated) + notes + verification status → **Save observation** to SQLite. Optional **video sampling**: upload a clip, sample frames at a chosen interval (identical frames suppressed), run the frozen classifier on each with live progress, and save every unique frame as its own observation |
-| **3 · Map & reports** | Real saved coordinates on an OpenStreetMap/Leaflet map (honest text fallback offline), **category/date filters**, report list → detail with the stored evidence image, probabilities vs frozen thresholds, coordinates, model version and notes, verification-status updates, and **CSV / GeoJSON export** (two-click Gradio download flow) |
+| **1 · Dashboard** | Live counts from the local SQLite store: totals, GPS coverage, class distribution, verification status, newest observations and a map preview. An empty store shows an honest empty state, never zeros that look like data |
+| **2 · AI Analysis** | Pick an **Analysis model** (Baseline V1 · V2 · YOLO11 detector) → upload or gallery sample → progress → results. Classifiers show the four probability bars against validation-tuned thresholds, ground truth and measured inference time; the detector shows the **annotated image with boxes, a detections table (class, confidence, box) and its operating point**. Panels that do not apply to the selected model say so explicitly |
+| **3 · Field log** | Upload a road photograph → run the selected classifier → **manual lat/lon** or **Use device location** (`navigator.geolocation`) → timestamp (validated) + notes + verification status → **Save observation** to SQLite |
+| **4 · Video** | Upload a clip, sample frames at a chosen interval (identical frames suppressed), classify each with live progress, then save every unique frame as its own observation using this tab's **own** coordinates/time inputs |
+| **5 · Map & reports** | Real saved coordinates on an OpenStreetMap/Leaflet map (honest text fallback offline), **category/date/free-text search filters**, report list → detail with the stored evidence image, probabilities vs frozen thresholds, coordinates, model version and notes, verification-status updates, and **CSV / GeoJSON export** (two-click Gradio download flow) |
 
-**Data honesty rules:** coordinates are only ever taken from explicit input — missing GPS is stored as NULL, exported as empty CSV cells and GeoJSON `"geometry": null`; GPS source is labelled `device` only when the typed values match the browser fix (±1e-6), otherwise `manual`; no observations are seeded or fabricated; the app never implies SSA/government affiliation.
+**Data honesty rules:** coordinates are only ever taken from explicit input — missing GPS is stored as NULL, exported as empty CSV cells and GeoJSON `"geometry": null`; GPS source is labelled `device` only when the typed values match the browser fix (±1e-6), otherwise `manual`; no observations are seeded or fabricated; detector results are **analysis only** and are never written to the observation database; the app never implies government affiliation.
+
+### Models offered in the UI
+
+| Selector entry | Kind | Artefacts | Role |
+| --- | --- | --- | --- |
+| **Image classifier · Baseline V1** (default) | image-level multi-label classification | `models/model.keras` (16.32 MB, SHA `f5b30321…93fb93`) | Frozen, never retrained; passes the pre-registered size/latency budget |
+| **Image classifier · V2** | image-level multi-label classification | `models/v2/` (40.43 MB) | Optional: test macro-F1 **0.675** vs 0.624, but over the 25 MB budget and still weak cross-country — see `reports/model-improvement/v2-comparison.md` |
+| **Object detector · YOLO11** | **object detection** (boxes + class + confidence) | `models/yolo/best.pt` (5.23 MB, git-ignored) | Independent model, own metrics (test mAP50 0.398), never described as classification — see `reports/experiments/yolo/yolo11n-report.md` |
+
+Availability is decided purely from artefacts on disk, so the UI never offers a model that would then fail. The classifier and the detector are different model families with different outputs and are never conflated.
 
 ### Architecture (new code only — Baseline V1 untouched)
 
 ```
-app/app.py                  Gradio app: Tab 1 (original, verbatim) + Tabs 2–3 (new)
-├── _HEAD_HTML              browser geolocation + Leaflet map renderer (offline fallback)
-src/paveguard/field/        new MVP package
+app/app.py                  Gradio app: 5 tabs, model registry, dashboard, unified analysis entry
+├── _HEAD_HTML              browser geolocation (field log + video) + per-container Leaflet renderer
+src/paveguard/field/        MVP package
 ├── geo.py                  coordinate/timestamp validation, GPS source rules
-├── store.py                SQLite + content-addressed image files + duplicate suppression
+├── store.py                SQLite + content-addressed image files + search/stats/duplicates
 ├── export.py               CSV / GeoJSON (null geometry for unlocated records)
-└── video.py                (P4) video probing + interval frame sampling + dedup
+└── video.py                video probing + interval frame sampling + dedup
+src/paveguard/detection/    NEW — Ultralytics YOLO pipeline (separate from classification)
+├── predict.py              weights discovery, inference, annotated JPEG, box table
+└── evaluation.py           one shared implementation of mAP/P/R scoring for train + eval scripts
 ```
 
 ### Install, launch, walkthrough
@@ -39,11 +54,48 @@ src/paveguard/field/        new MVP package
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest tests/ -q        # 185 tests
+python -m pytest tests/ -q        # 186 tests
 ./run_paveguard.sh                # or: python app/app.py  → http://127.0.0.1:7860
 ```
 
-Walkthrough: open **Field log** → upload a photo → **Analyze (Baseline V1)** → type `38.2494, -122.0100` (or **Use device location**) → **Save observation** → open **Map & reports** → the marker is on the map → select the observation for full evidence → filter → **Export CSV/GeoJSON**.
+Optional — add the YOLO object detector (classifier-only installs do not need it):
+
+```bash
+pip install -r requirements-detection.txt   # ultralytics (+ torch, see file)
+python scripts/train_yolo.py --data data/yolo/data.yaml --models yolo11n \
+    --epochs 16 --imgsz 512 --fraction 0.6 --batch 16 \
+    --project reports/experiments/yolo
+cp reports/experiments/yolo/yolo11n_rdd2022_16ep512f060/weights/best.pt models/yolo/best.pt
+```
+
+Walkthrough: open **AI Analysis** → pick an **Analysis model** → upload a photo (or a gallery sample) → **Analyze Road** → read the four probability bars (or the detector's boxes/table) → **Field log** → re-analyse → type `38.2494, -122.0100` (or **Use device location**) → **Save observation** → **Dashboard** for the live counts → **Map & reports** for the marker, detail evidence, search/filters and **Export CSV/GeoJSON**.
+
+### Training, evaluation and inference commands
+
+```bash
+# Classifier — baseline (frozen; retraining is not part of the workflow)
+python scripts/train_classifier.py
+
+# Classifier — improved V2 recipe, then export to models/v2/ (never models/)
+python scripts/train_classifier_v2.py
+python scripts/compare_classifiers.py          # every run vs the frozen R1–R4 protocol
+python scripts/export_v2_model.py              # prints "baseline untouched: True"
+
+# Detector — VOC → YOLO conversion, training, read-only evaluation
+python scripts/voc_to_yolo.py --root data/raw/RDD2022 --out data/yolo
+python scripts/train_yolo.py --data data/yolo/data.yaml --models yolo11n \
+    --epochs 16 --imgsz 512 --fraction 0.6 --batch 16 --project reports/experiments/yolo
+python scripts/evaluate_yolo.py --weights models/yolo/best.pt \
+    --data data/yolo/data.yaml --imgsz 512 --batch 16 \
+    --out reports/experiments/yolo/yolo11n_rdd2022_16ep512f060/summary.json
+
+# Single-image inference (either model family)
+python scripts/predict_image.py \
+    --run reports/experiments/runs/efficientnet_b0_seed20241208 \
+    --image data/samples/classification/03_D00_China_Drone_000007.jpg
+python -c "from pathlib import Path; from paveguard.detection import detect_bytes, detection_table; \
+print(detection_table(detect_bytes(Path('<image>').read_bytes(), Path('models/yolo/best.pt'))))"
+```
 
 ### Database and GPS configuration
 
@@ -59,13 +111,13 @@ Walkthrough: open **Field log** → upload a photo → **Analyze (Baseline V1)**
 
 ### Screenshots (real QA captures)
 
-`reports/product-mvp/screenshots/` — classify tab, field log saved, geolocation fill, map with the true fix, report detail evidence chain, mobile 390 px, post-restart persistence, video sampling results, video frame detail.
+`reports/product-mvp/screenshots/` — dashboard (empty and populated), AI analysis tab, YOLO detector boxes, field log saved, geolocation fill, map with the true fix, report detail evidence chain, mobile 390 px, video sampling results, video frame detail.
 
 ### Verification
 
-- `python -m pytest tests/ -q` → **185 passed** (65 baseline + 120 new).
-- Browser QA (Firefox/Playwright): `NODE_PATH=… node scripts/qa_mvp_browser.js phase1|phase2` → **58/58 checks** (workflow, filters, downloads, video sampling block, 6 viewports, console gate, restart persistence).
-- `./run_paveguard.sh --check` → exit 0; live launch → HTTP 200. Full evidence: `reports/product-mvp/test-evidence.md`.
+- `python -m pytest tests/ -q` → **186 passed** (65 baseline + 120 MVP + 1 enhancement suite).
+- Browser QA (Firefox/Playwright): `NODE_PATH=/home/abbk/node_modules node scripts/qa_mvp_browser.js phase1` → **75/75 checks** (5 tabs, dashboard, model selection incl. YOLO boxes/annotation, field log, search/filters, exports, video sampling with its own coordinates, 6 viewports with no horizontal overflow, console gate) and `… phase2` after a server restart → **5/5** (persistence). **80/80 total.**
+- `./run_paveguard.sh --check` → exit 0; live launch → HTTP 200; `.venv/bin/pip check` → no broken requirements. Full evidence: `reports/product-mvp/test-evidence.md`.
 
 ### MVP documentation
 
@@ -74,9 +126,11 @@ Walkthrough: open **Field log** → upload a photo → **Analyze (Baseline V1)**
 | `reports/product-mvp/architecture.md` | component map, data flow, schema, map/offline behaviour |
 | `reports/product-mvp/implementation-status.md` | implemented+tested / not fully tested / partial / not implemented / future work |
 | `reports/product-mvp/test-evidence.md` | exact commands and outputs |
-| `reports/product-mvp/known-limitations.md` | honest constraints (two-step export, CDN map + fallback, CPU-only, etc.) |
+| `reports/product-mvp/known-limitations.md` | honest constraints (two-step export, CDN map + fallback, domain shift, etc.) |
+| `reports/model-improvement/v2-comparison.md` | baseline vs improved classifier — P/R/F1, confusion counts, decision |
+| `reports/experiments/yolo/yolo11n-report.md` | detector pipeline, three-split metrics, size/speed table, limitations |
 
-**Roadmap:** P4 video frame sampling is implemented and tested. P5 YOLO detection experiment remains deferred (CPU-only environment; detection results would be kept strictly separate from classifier output). See `implementation-status.md` for the full split.
+**Roadmap / status:** P4 video sampling, the UI redesign, the V2 classifier and the YOLO detector are implemented and tested. Still open: cross-country generalisation for both models, a larger detector (yolo11s) size/speed comparison, and on-device (non-CDN) map tiles — see `implementation-status.md` for the full five-way split.
 
 ---
 

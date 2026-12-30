@@ -160,3 +160,120 @@ by the QA run itself and visually inspected:
   Playwright 1.65.0 (Firefox).
 - Internet available during QA (CDN + OSM reachable); offline fallback
   path tested in unit tests (text-list fallback when `window.L` missing).
+
+---
+
+# Round 2 evidence (2026-12-30)
+
+All commands run from the repository root in `.venv` (Python 3.12.3).
+Nothing below is paraphrased: each block is the observed output.
+
+## 1. Unit / integration suite
+
+```
+$ .venv/bin/python -m pytest -q
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+..........................................                               [100%]
+186 passed, 2 warnings in 108.79s (0:01:48)
+```
+
+Covers the 65 baseline tests, the 120 MVP tests and the Round 2 additions
+(model registry, V2 bundle, detector dispatch, wording rules, dashboard,
+search).
+
+## 2. Environment integrity
+
+```
+$ .venv/bin/pip check
+No broken requirements found.
+
+$ ./run_paveguard.sh --check
+PaveGuard launcher
+  project : /home/abbk/Projects/DLLPRO
+  python  : 3.12.3
+  checks  : OK (project, venv, model, thresholds, app, imports)
+--check requested: not starting the server.
+```
+
+## 3. Browser QA (Firefox via Playwright)
+
+```
+$ PAVEGUARD_DB=/tmp/opencode/paveguard_qa.db .venv/bin/python app/app.py &
+$ NODE_PATH=/home/abbk/node_modules node scripts/qa_mvp_browser.js phase1
+...
+--- SUMMARY ---
+75/75 checks passed
+
+# server restarted against the same DB, then:
+$ NODE_PATH=/home/abbk/node_modules node scripts/qa_mvp_browser.js phase2
+--- SUMMARY ---
+5/5 checks passed
+```
+
+**80/80 total.** Phase 1 highlights (full list in the log):
+
+| Area | Checks |
+|---|---|
+| Tabs | 5 tabs visible (Dashboard, AI Analysis, Field log, Video, Map & reports) |
+| Dashboard | empty-state on a fresh DB, counts/distribution/newest after a save, map preview |
+| Classifier | upload accepted, preview loads, four probability bars vs thresholds, "Model prediction" summary, no invented ground truth, detector panel states **Not applicable** |
+| YOLO detector | offered in the model list, explicit box state, annotated image renders, labelled as object detection |
+| Field log | upload, analyse, manual GPS saved, out-of-range GPS rejected, browser geolocation fills `38.249400,-122.010000`, device source recorded |
+| Map & reports | report count, report map container, Leaflet init, search hit/miss/clear, date filter empty/restore, detail evidence image + coordinates + probabilities, verification update, CSV and GeoJSON real downloads with correct `[lon,lat]` |
+| Video | upload probed, progress, 2 frames at the default interval, per-frame table, **own** coordinate fields, frames saved, map count 1+2, frame detail shows `video frame t=` |
+| Responsive | no horizontal overflow at 1920×1080, 1440×900, 1366×768, 768×1024, 390×844, 360×800 |
+| Console | no unexpected errors (documented Gradio `upload_progress` 404 and framework `AbortError` filtered with comments) |
+
+Phase 2: observations survive a restart (1 image + 2 video frames), detail
+and coordinates persist, no unexpected console errors.
+
+## 4. Classifier comparison (baseline vs V2)
+
+```
+$ .venv/bin/python scripts/compare_classifiers.py
+Wrote /home/abbk/Projects/DLLPRO/reports/experiments/comparison.md (6 runs)
+{
+  "selected_run": "efficientnet_b0_seed20241208",
+  "fallback_used": true,
+  "candidates_meeting_R1_R2": []
+}
+```
+
+V2 is the only run passing R1+R2; it still fails R3 (held-out) and R4
+(size), so the frozen selection rule keeps the baseline as the default.
+
+```
+$ .venv/bin/python scripts/export_v2_model.py
+Exported V2 -> models/v2/model.keras (aa5426b38c8d…)
+  image_size  : 192 px
+  thresholds  : {'D00': 0.5, 'D10': 0.4, 'D20': 0.65, 'D40': 0.5}
+  test macro-F1: 0.6751  held-out: 0.2107
+  baseline untouched: True
+```
+
+## 5. Detector evaluation
+
+```
+$ .venv/bin/python scripts/evaluate_yolo.py --weights models/yolo/best.pt \
+    --data data/yolo/data.yaml --imgsz 512 --batch 16 \
+    --out reports/experiments/yolo/yolo11n_rdd2022_16ep512f060/summary.json
+exit=0
+```
+
+| Split | Images | mAP50 | mAP50-95 | P | R |
+|---|---:|---:|---:|---:|---:|
+| val | 2 534 | 0.396 | 0.193 | 0.544 | 0.357 |
+| test | 2 534 | 0.398 | 0.201 | 0.516 | 0.367 |
+| held-out (Czech) | 2 829 | 0.042 | 0.014 | 0.096 | 0.121 |
+
+`single_image_inference_ms: 19.51` (warm, in-memory BGR, disk I/O
+excluded — `timing_basis` recorded in `summary.json`).
+
+## 6. Shipped artefacts
+
+| Artefact | SHA-256 / note |
+|---|---|
+| `models/model.keras` (baseline, frozen) | `f5b3032121173c5d0cdaf1a72f85e95478abb09b5e2fd76005f070921d93fb93` — unchanged |
+| `models/v2/model.keras` | `aa5426b38c8d…` (recorded in `models/v2/model_metadata.json`) |
+| `models/yolo/best.pt` | `657cbe1e013ea490811fe21d1e6574ec22d508e40167e6ac4e7f39cf46fb1514` — **not committed** (`*.pt` ignored), regenerate with `scripts/train_yolo.py` |

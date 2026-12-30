@@ -149,3 +149,66 @@ deployments never write into the repo tree.
 No backend/auth, no deployment, no SSA/government affiliation, no
 bounding boxes or severity, no YOLO (P5), no fabricated data of any
 kind.
+
+---
+
+## Round 2 structure (2026-12-30)
+
+### Interface — five tabs
+
+```
+build_demo()
+├── 1 · Dashboard          dashboard_stats()  → store.stats(recent)
+│                          cards + distribution + newest + map preview
+├── 2 · AI Analysis        model_dd (registry) + model_note()
+│   ├── Upload / Sample gallery  → on_upload / on_gallery_select
+│   ├── Analyze Road        → analyze_selected()  ← single dispatch
+│   │     ├── classifier_v1  → _classify_payload(baseline bundle, 128 px)
+│   │     ├── classifier_v2  → _classify_payload(V2 bundle, 192 px)
+│   │     └── yolo           → _run_detector() → annotated JPEG + box table
+│   └── results panels      summary · probability bars · ground truth · info
+│                           annotated image · detections · detector_note
+├── 3 · Field log          field_on_upload → field_analyze → field_save
+├── 4 · Video              video_on_upload → video_analyze (generator)
+│                          → video_save (own pgv-* lat/lon/observed/notes)
+└── 5 · Map & reports      reports_refresh(category, from, to, search)
+                           report_detail / report_set_verification
+                           export_csv_action / export_geojson_action
+```
+
+### Model registry
+
+`model_registry()` builds entries with `key`, `kind` (`classifier` |
+`detector`), `label`, `requires` (paths) and `weights`, then marks
+`available` **only** when every required artefact exists on disk:
+
+| key | kind | artefacts |
+|---|---|---|
+| `classifier_v1` | classifier | `models/model.keras` + `model_metadata.json` |
+| `classifier_v2` | classifier | `models/v2/model.keras` + `model_metadata.json` |
+| `yolo` | detector | `models/yolo/*.pt` |
+
+`model_choices()` returns Gradio `(label, value)` tuples whose **value is
+the registry key**, which is what every handler receives.
+
+### Output contract
+
+`analyze_selected()` returns seven values — `summary`, `probability
+bars`, `annotated image`, `detections`, `detector note`, `ground truth`,
+`info`. `_analysis_note()` fills the detector panel with one of three
+explicit states: boxes drawn / no box above threshold / not applicable to
+a classifier — so no panel is ever silently blank.
+
+### New packages
+
+```
+src/paveguard/detection/
+├── predict.py        find_weights, load_detector, detect_bytes,
+│                     annotated_jpeg, detection_table, sha256_of,
+│                     default_device  (GPU when available)
+└── evaluation.py     measure_inference_ms, count_split_images,
+                      score_weights (mAP50/mAP50-95/P/R/per-class)
+```
+
+Detector results are analysis-only: nothing from this package writes to
+`field/store.py`.

@@ -4,6 +4,17 @@
 **Verdict:** Core MVP (P0–P3) and P4 video sampling implemented and fully
 tested. P5 (YOLO) deferred — CPU-only environment.
 
+> **Round 2 update (2026-12-30).** The enhancement program is complete:
+> classification reliability work (baseline audit + separately versioned
+> improved **V2** classifier), an **Ultralytics YOLO object-detection
+> pipeline** trained and evaluated on three splits, a **unified five-tab UI
+> redesign** (Dashboard · AI Analysis · Field log · Video · Map & reports)
+> with an explicit classifier/detector choice, and full regression testing —
+> **186 pytest checks** and **80/80 browser-QA checks** (phase1 75 +
+> phase2 5). The rows below marked *Round 2* and the five-way section at
+> the end of this file are the current status; the original Round 1 rows
+> are kept verbatim as the record of the first delivery.
+
 ---
 
 ## ✅ Implemented AND fully tested
@@ -59,7 +70,7 @@ tested. P5 (YOLO) deferred — CPU-only environment.
 
 | Item | Reason |
 |---|---|
-| P5 YOLO/Ultralytics detection experiment | Deferred — TF and torch wheels in this environment are **CPU-only**; training would be impractical here. Classifier outputs are never presented as boxes |
+| ~~P5 YOLO/Ultralytics detection experiment~~ **DONE in Round 2** — see the five-way section below | Was deferred in Round 1 (CPU-only env); Round 2 installed CUDA torch and trained `yolo11n` (16 ep × 512 px), evaluated on val/test/held-out and wired into the UI as a **separate** model |
 | Backend, auth, multi-user, cloud sync | Explicitly out of scope (demo-first, local-only) |
 | Deployment / domain / remote push | Prohibited without explicit authorisation (repo has 0 remotes) |
 | Seeded demo observations | Prohibited — empty state on first run by design |
@@ -76,3 +87,65 @@ tested. P5 (YOLO) deferred — CPU-only environment.
    for long clips.
 5. Offline tile caching for true field use; map clustering at scale.
 6. Report PDF export; time-range slider on the map.
+
+---
+
+# Round 2 — enhancement program (2026-12-29/30)
+
+## ✅ Implemented AND fully tested
+
+| Requirement | Where | Evidence |
+|---|---|---|
+| Classification reliability audit (decode → RGB → resize → normalise → class mapping → thresholds) | `src/paveguard/classification/predict.py` (untouched), `scripts/audit_false_negatives.py` | Recomputed baseline metrics match the committed figures exactly (val 0.616 / test 0.624 / held-out 0.185) → `reports/model-improvement/baseline-error-analysis.{md,json}` |
+| All four classes exercised, external images included | `tests/test_app_demo.py`, gallery samples | D00/D10/D20/D40 probability bars asserted for every run; multi-label outputs verified |
+| Baseline preserved, never retrained | `models/model.keras` SHA-256 `f5b30321…93fb93` | `scripts/export_v2_model.py` prints `baseline untouched: True`; baseline artefacts byte-identical after every step |
+| Improved classifier **V2** trained + calibrated on **validation only** | `scripts/train_classifier_v2.py`, thresholds from the val F1 grid search (D00 0.50/D10 0.40/D20 0.65/D40 0.50) | test macro-F1 **0.624 → 0.675** (+0.051), val 0.616 → 0.670, held-out 0.185 → 0.211; per-class P/R/F1 + confusion counts in `reports/model-improvement/v2-comparison.md` |
+| V2 shipped separately, only where measurable | `models/v2/{model.keras, model_metadata.json, thresholds.json}` | Model selector offers Baseline V1 (default) and V2; V2 fails pre-registered R4 size (40.43 MB > 25 MB) and R3 held-out — reported, not hidden |
+| "No damage class detected" / "Uncertain — manual review recommended" wording | `ALL_ZERO_MESSAGE`, `UNCERTAIN_MESSAGE` (margin 0.10 below threshold) | Exact-string test; banned-phrase test; **no threshold was tuned to make an image trigger** |
+| YOLO VOC → YOLO conversion with audited splits | `scripts/voc_to_yolo.py` → `data/yolo/` (train 11 820 / val 2 534 / test 2 534 / held-out 2 829) | Independent re-derivation of labels matched exactly; leakage-audited partitions shared with the classifier |
+| YOLO training + independent evaluation | `scripts/train_yolo.py`, `scripts/evaluate_yolo.py`, `src/paveguard/detection/evaluation.py` (one shared scorer) | yolo11n 16 ep × 512 px: test mAP50 **0.398**, mAP50-95 **0.201**, P 0.516, R 0.367; held-out mAP50 0.042; per-class table → `reports/experiments/yolo/yolo11n-report.md` |
+| Detector size + inference-speed measurement | `summary.json` (`timing_basis` recorded) | **19.51 ms/image** warm, in-memory BGR, disk I/O excluded; 5.23 MB weights; speed/size table vs both classifiers |
+| Classifier vs detector separation in the product | `model_registry()`, `analyze_selected()`/`_analyze_impl()` | Dropdown labels state the kind; classifier runs never produce boxes, detector runs never produce sigmoid probabilities; detector results are **never** written to the observation DB |
+| Annotated image + boxes/labels/confidences display | `_write_annotation`, `detection_table`, `#pg-annotated`, `#pg-detections` | Browser QA: boxes drawn on the sample image, table populated, explicit "object detection" wording |
+| Unified 5-tab UI redesign | `app/app.py` `build_demo()` + `_CSS` + `_HEAD_HTML` | Dashboard (totals/distribution/recent/map preview), AI Analysis (model + progress + results + detector panels), Field log, Video (own lat/lon/observed/notes), Map & reports (search + filters + exports) |
+| Loading / empty / error / offline states | `_analysis_note`, `DASHBOARD_TOTALS_PLACEHOLDER`, `_map_html` fallback, handler messages | Empty store, no-match filter, invalid upload, unavailable model, offline map fallback all asserted in QA/tests |
+| Free-text search over id / file name / notes | `store.list(search=…)`, `filter_search` | Browser QA: hit, miss → empty state, clear → restore |
+| Regression suite | `tests/` | **186 passed** (`pytest -q`) |
+| Browser QA (6 viewports, console gate, restart persistence) | `scripts/qa_mvp_browser.js` | **phase1 75/75 + phase2 5/5 = 80/80**; no horizontal overflow at 1920/1440/1366/768/390/360; no unexpected console errors |
+
+## ⚠️ Implemented, not fully tested
+
+| Item | State |
+|---|---|
+| V2 as a *shipped* inference path | Exercised end-to-end in Python (`analyze_selected('classifier_v2')`) and by unit tests, but the browser QA flow runs Baseline V1 + YOLO only — V2 is offered in the dropdown and was not clicked through in the automated browser pass |
+| Keyboard-only navigation and visible focus of every control | Gradio's own focus styles are used and no `outline:none` overrides exist in `_CSS`; a full keyboard walkthrough of all five tabs was not automated |
+| Detector behaviour when weights are absent | Registry logic (offer only what exists) is unit-tested by construction; the "weights deleted" path was not exercised in the browser |
+| `requirements-detection.txt` on a CPU-only host | Written from the verified CUDA versions with a documented CPU fallback; only the CUDA install path was actually run here |
+| GPU training reproducibility (V2, yolo11n) | Single run each, fixed seeds recorded in `run.json`; no second seed replicate for V2 or the detector |
+
+## 🔶 Partially implemented
+
+| Item | State |
+|---|---|
+| Cross-country generalisation | Measured honestly and **poor** for every model (classifier 0.211, detector mAP50 0.042 on the Czech held-out set) — reported everywhere, not solved |
+| Model-size/speed comparison across detector sizes | Compared yolo11n vs both classifiers; a second detector size (yolo11s) was **not** trained (see future work) |
+| Accessibility (WCAG AA) | Semantic landmarks come from Gradio, contrast checked on the custom `_CSS` tokens, reduced-motion honoured by not animating; no automated axe/contrast audit was run |
+| Map | Real coordinates, filters, search, dashboard preview + reports map (independent Leaflet instances), offline text fallback; still no clustering, no offline tile cache |
+
+## ❌ Not implemented (by scope decision)
+
+| Item | Reason |
+|---|---|
+| Backend, auth, multi-user, cloud sync, deployment | Demo-first, local-only; no push/deploy without explicit authorisation (repo has 0 remotes) |
+| Seeded demo observations / fabricated GPS or metrics | Prohibited — first run is an honest empty state |
+| Editing/deleting observations | Not required by the brief |
+| Presenting detector output as classification (or vice versa) | Explicitly prohibited; the two are separate models with separate metrics |
+
+## 🔮 Future work
+
+1. **yolo11s (or yolo11m) size/speed comparison** — one more training run to complete the detector size table; only yolo11n was trained within the deadline budget.
+2. Longer detector training (60+ epochs at 640 px on bigger hardware) — the current 16 ep × 512 px recipe is budget-limited and says so.
+3. Cross-country adaptation (fine-tuning on the held-out country) for both model families — the dominant weakness.
+4. One-click export, observation edit/delete, bulk verification.
+5. Offline tile caching and map clustering for real field use; on-device map library instead of the CDN.
+6. Automated accessibility audit (axe) and a full keyboard walkthrough.
